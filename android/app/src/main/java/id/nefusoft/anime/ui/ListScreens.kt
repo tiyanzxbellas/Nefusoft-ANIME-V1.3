@@ -29,21 +29,23 @@ import id.nefusoft.anime.data.Store
 
 @Composable
 fun OngoingScreen(open: (String) -> Unit) {
-    var page by remember { mutableIntStateOf(0) }
+    // Sama seperti web: hanya satu halaman data (page=0), tanpa "muat lagi".
     var list by remember { mutableStateOf<List<Anime>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
-    LaunchedEffect(page) {
-        loading = true
-        val more = runCatching { Api.ongoing(page) }.getOrDefault(emptyList())
-        list = (list + more).distinctBy { it.id }; loading = false
+    LaunchedEffect(Unit) {
+        list = runCatching { Api.ongoing(0) }.getOrDefault(emptyList())
+        loading = false
     }
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         SectionTitle("Ongoing Anime", "Anime yang sedang tayang saat ini")
         Spacer(Modifier.height(8.dp))
-        if (list.isEmpty() && loading) PosterGridSkeleton(Modifier.weight(1f)) else LazyVerticalGrid(GridCells.Adaptive(104.dp), Modifier.weight(1f),
-            horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            items(list) { PosterCard(it) { open(it.id) } }
-            item { OutlinedButton({ page++ }, enabled = !loading) { Text(if (loading) "Memuat…" else "Muat lagi") } }
+        when {
+            loading -> PosterGridSkeleton(Modifier.weight(1f))
+            list.isEmpty() -> Empty("Belum ada anime ongoing")
+            else -> LazyVerticalGrid(GridCells.Adaptive(104.dp), Modifier.weight(1f),
+                horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                items(list) { PosterCard(it) { open(it.id) } }
+            }
         }
     }
 }

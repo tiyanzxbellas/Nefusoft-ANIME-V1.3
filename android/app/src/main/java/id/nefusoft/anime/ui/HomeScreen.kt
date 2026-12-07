@@ -77,8 +77,8 @@ fun HomeScreen(open: (String) -> Unit) {
                 }
             }
         }
-        item { Row2("Anime yang sedang tayang", "Ongoing", ongoing, open) }
-        if (today.isNotEmpty()) item { Row2("Anime hari ini", "Today", today, open) }
+        item { Row2("Anime yang sedang tayang", "Ongoing", ongoing.take(15), open) }
+        if (today.isNotEmpty()) item { Row2("Anime hari ini", "Today", today.take(15), open) }
         item { Column(Modifier.padding(horizontal = 16.dp)) { SectionTitle("Anime populer sepanjang waktu") } }
         itemsIndexed(popular.take(10)) { i, a ->
             Row(Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(96.dp).clip(RoundedCornerShape(16.dp))
