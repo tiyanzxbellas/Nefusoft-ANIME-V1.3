@@ -1,0 +1,40 @@
+name: Build iOS IPA
+on:
+  workflow_dispatch:
+  push:
+    paths: ["ios/**", ".github/workflows/ios.yml"]
+permissions:
+  contents: write
+jobs:
+  ipa:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate Xcode project
+        working-directory: ios
+        run: xcodegen generate
+      - name: Build (unsigned)
+        working-directory: ios
+        run: |
+          set +e
+          xcodebuild -project NefuSoft.xcodeproj -scheme NefuSoft -configuration Release -sdk iphoneos \
+            -destination 'generic/platform=iOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build 2>&1 | tee build.log
+          code=${PIPESTATUS[0]}
+          if [ $code -ne 0 ]; then
+            grep -E "error:" build.log | sort -u | head -30 | while IFS= read -r l; do echo "::error::${l:0:400}"; done
+          fi
+          exit $code
+      - name: Package IPA
+        working-directory: ios
+        run: |
+          mkdir -p Payload && cp -R build/Build/Products/Release-iphoneos/NefuSoft.app Payload/
+          zip -qr NefusoftAnime.ipa Payload
+      - name: Publish ke Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete ios-latest --cleanup-tag -y || true
+          gh release create ios-latest ios/NefusoftAnime.ipa --target "$GITHUB_SHA" --title "NefuSoft Anime (iOS)" --notes "IPA tanpa tanda tangan Apple. Pasang lewat Sideloadly / AltStore (lihat ios/README.md)." --prerelease
