@@ -26,6 +26,7 @@ import androidx.media3.ui.PlayerView
 import coil.compose.AsyncImage
 import id.nefusoft.anime.NativeBridge
 import id.nefusoft.anime.data.*
+import id.nefusoft.anime.notify.*
 import kotlinx.coroutines.launch
 
 @Composable
@@ -145,5 +146,26 @@ fun AccountScreen(activity: androidx.activity.ComponentActivity) {
             Text("Level ${NativeBridge.level(0)}", Modifier.padding(top = 4.dp))
             OutlinedButton({ Auth.signOut(activity); session = null }, Modifier.padding(top = 16.dp)) { Text("Keluar") }
         }
+        NotificationSettings(activity)
+    }
+}
+
+@Composable
+fun NotificationSettings(ctx: android.content.Context) {
+    Column(Modifier.fillMaxWidth().padding(top = 24.dp)) {
+        Text("Notifikasi pembaruan", style = MaterialTheme.typography.titleMedium)
+        listOf(NotifPrefs.ANIME to "Anime (episode baru)", NotifPrefs.MANGA to "Manga (chapter baru)", NotifPrefs.DONGHUA to "Donghua (episode baru)")
+            .forEach { (cat, label) ->
+                var on by remember { mutableStateOf(NotifPrefs.enabled(ctx, cat)) }
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text(label)
+                    Switch(on, { on = it; NotifPrefs.setEnabled(ctx, cat, it) })
+                }
+            }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
+            OutlinedButton({ UpdateWorker.runNow(ctx) }) { Text("Cek sekarang") }
+            OutlinedButton({ Notifier.show(ctx, listOf(Update(NotifPrefs.ANIME, "Tes notifikasi", "Notifikasi NefuSoft berfungsi"))) }) { Text("Tes notifikasi") }
+        }
+        Text("Dicek otomatis tiap ±15 menit di latar belakang.", style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(top = 4.dp))
     }
 }

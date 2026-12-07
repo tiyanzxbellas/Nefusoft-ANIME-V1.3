@@ -43,6 +43,8 @@ dependencies {
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
     // Login Google native (pemilih akun bawaan perangkat)
+    implementation("androidx.work:work-runtime-ktx:2.9.0")
+    implementation("org.jsoup:jsoup:1.17.2")
     implementation("androidx.credentials:credentials:1.2.2")
     implementation("androidx.credentials:credentials-play-services-auth:1.2.2")
     implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")

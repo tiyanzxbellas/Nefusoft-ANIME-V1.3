@@ -21,7 +21,7 @@ object Api {
     val http: OkHttpClient = OkHttpClient()
     private val base get() = BuildConfig.API_BASE
 
-    private suspend fun get(path: String): JSONObject = withContext(Dispatchers.IO) {
+    suspend fun get(path: String): JSONObject = withContext(Dispatchers.IO) {
         http.newCall(Request.Builder().url("$base$path").build()).execute().use {
             JSONObject(it.body?.string() ?: "{}")
         }

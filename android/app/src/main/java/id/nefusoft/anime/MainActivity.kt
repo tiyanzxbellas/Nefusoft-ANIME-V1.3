@@ -1,6 +1,11 @@
 package id.nefusoft.anime
 
+import android.Manifest
+import android.os.Build
 import android.os.Bundle
+import androidx.activity.result.contract.ActivityResultContracts
+import id.nefusoft.anime.notify.Notifier
+import id.nefusoft.anime.notify.UpdateWorker
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.padding
@@ -22,6 +27,12 @@ private val Gold = Color(0xFFF6CF80)
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        Notifier.createChannels(this)
+        UpdateWorker.schedule(this)
+        if (Build.VERSION.SDK_INT >= 33) {
+            registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
+                .launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
         setContent {
             MaterialTheme(colorScheme = darkColorScheme(primary = Gold, background = Color(0xFF0A0A0C), surface = Color(0xFF16161A))) {
                 App(this)
@@ -33,6 +44,7 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun App(activity: ComponentActivity) {
     val nav = rememberNavController()
+    LaunchedEffect(Unit) { activity.intent.getStringExtra("anime_id")?.let { nav.navigate("detail/$it") } }
     val route = nav.currentBackStackEntryAsState().value?.destination?.route
     Scaffold(bottomBar = {
         if (route in listOf("home", "search", "account")) NavigationBar {
