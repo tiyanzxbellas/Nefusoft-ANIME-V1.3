@@ -1,0 +1,1 @@
+-keep class id.nefusoft.anime.NativeBridge { *; }

@@ -1,0 +1,5 @@
+cmake_minimum_required(VERSION 3.22.1)
+project(nefusoft_native C CXX)
+add_library(nefusoft_c STATIC checksum.c)
+add_library(nefusoft_native SHARED native-lib.cpp)
+target_link_libraries(nefusoft_native nefusoft_c log)
