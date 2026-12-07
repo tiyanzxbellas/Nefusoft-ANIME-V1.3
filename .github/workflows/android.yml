@@ -3,6 +3,8 @@ on:
   workflow_dispatch:
   push:
     paths: ["android/**", ".github/workflows/android.yml"]
+permissions:
+  contents: write
 jobs:
   apk:
     runs-on: ubuntu-latest
@@ -26,3 +28,10 @@ jobs:
         run: gradle assembleDebug --no-daemon
       - uses: actions/upload-artifact@v4
         with: { name: NefusoftAnime-debug-apk, path: android/app/build/outputs/apk/debug/*.apk }
+      - name: Publish ke Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk NefusoftAnime.apk
+          gh release delete android-latest --cleanup-tag -y || true
+          gh release create android-latest NefusoftAnime.apk --target "$GITHUB_SHA" --title "NefuSoft Anime (Android)" --notes "APK debug, langsung install. Build dari commit $GITHUB_SHA" --prerelease
