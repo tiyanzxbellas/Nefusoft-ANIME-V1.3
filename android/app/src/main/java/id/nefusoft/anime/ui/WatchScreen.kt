@@ -84,7 +84,7 @@ fun WatchScreen(animeId: String, startEp: String?, activity: Activity, open: (St
     var epId by remember { mutableStateOf(startEp) }
     var servers by remember { mutableStateOf<List<Server>>(emptyList()) }
     var selected by remember { mutableStateOf<Server?>(null) }
-    var fav by remember { mutableStateOf(Store.isFavorite(animeId)) }
+    var fav by remember { mutableStateOf(Store.isFavorite(ctx, animeId)) }
     var recs by remember { mutableStateOf<List<Anime>>(emptyList()) }
     var fullscreen by remember { mutableStateOf(false) }
     var autoNext by remember { mutableStateOf(prefs.getBoolean("autonext", false)) }
