@@ -56,24 +56,14 @@ fun App(activity: ComponentActivity) {
     val nav = rememberNavController()
     LaunchedEffect(Unit) { activity.intent.getStringExtra("anime_id")?.let { nav.navigate("anime/$it") } }
     val route = nav.currentBackStackEntryAsState().value?.destination?.route ?: "home"
-    val prefs = remember { activity.getSharedPreferences("nefusoft_app", android.content.Context.MODE_PRIVATE) }
-    val startDest = remember { if (prefs.getBoolean("welcome_seen", false)) "home" else "welcome" }
-    val watching = route.startsWith("anime/") || route.startsWith("manga/read") || route == "welcome"
+    val watching = route.startsWith("anime/") || route.startsWith("manga/read")
     val open: (String) -> Unit = { nav.navigate("anime/$it") }
     fun go(r: String) = nav.navigate(r) { popUpTo("home"); launchSingleTop = true }
 
     Scaffold(containerColor = Bg,
         topBar = { if (!watching) TopBar({ go("explore") }, { go("settings") }, Auth.saved(activity)?.avatar) },
         bottomBar = { if (!watching) BottomNav(DESTS.firstOrNull { route.startsWith(it.route) }?.route ?: "") { go(it) } }) { pad ->
-        NavHost(nav, startDest, Modifier.padding(pad)) {
-            composable("welcome") {
-                fun done(then: () -> Unit) { prefs.edit().putBoolean("welcome_seen", true).apply(); then() }
-                WelcomeScreen(
-                    enter = { done { nav.navigate("home") { popUpTo("welcome") { inclusive = true } } } },
-                    openAnime = { id -> done { nav.navigate("home") { popUpTo("welcome") { inclusive = true } }; nav.navigate("anime/$id") } },
-                    search = { q -> done { nav.navigate("home") { popUpTo("welcome") { inclusive = true } }; nav.navigate("explore?q=${Uri.encode(q)}") } },
-                )
-            }
+        NavHost(nav, "home", Modifier.padding(pad)) {
             composable("home") { HomeScreen(open) }
             composable("explore?q={q}", listOf(navArgument("q") { type = NavType.StringType; defaultValue = "" })) {
                 ExploreScreen(it.arguments?.getString("q") ?: "", open)
