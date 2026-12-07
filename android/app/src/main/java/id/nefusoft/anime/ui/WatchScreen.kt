@@ -85,7 +85,6 @@ fun WatchScreen(animeId: String, startEp: String?, activity: Activity, open: (St
     var servers by remember { mutableStateOf<List<Server>>(emptyList()) }
     var selected by remember { mutableStateOf<Server?>(null) }
     var fav by remember { mutableStateOf(Store.isFavorite(ctx, animeId)) }
-    var recs by remember { mutableStateOf<List<Anime>>(emptyList()) }
     var fullscreen by remember { mutableStateOf(false) }
     var autoNext by remember { mutableStateOf(prefs.getBoolean("autonext", false)) }
     var toast by remember { mutableStateOf("") }
@@ -93,7 +92,6 @@ fun WatchScreen(animeId: String, startEp: String?, activity: Activity, open: (St
     LaunchedEffect(toast) { if (toast.isNotEmpty()) { delay(3000); toast = "" } }
     LaunchedEffect(animeId) {
         detail = runCatching { Api.detail(animeId) }.getOrNull()
-        recs = runCatching { Api.popular(1).take(10) }.getOrDefault(emptyList())
         if (epId == null) epId = Store.historyFor(ctx, animeId)?.optString("episode_id")?.takeIf { it.isNotEmpty() }
             ?: detail?.episodes?.lastOrNull()?.id
     }
@@ -122,19 +120,6 @@ fun WatchScreen(animeId: String, startEp: String?, activity: Activity, open: (St
     val epNum = currentEp?.index ?: "-"
     val startAt = remember(epId) {
         Store.historyFor(ctx, animeId)?.takeIf { it.optString("episode_id") == epId }?.optDouble("current_time", 0.0)?.let { (it * 1000).toLong() } ?: 0L
-    }
-    val shareText = "Tonton ${a.title} di NefuSoft, Gratis & Tanpa Iklan !!"
-    val shareUrl = "$SITE/anime/${a.id}-${NativeBridge.slug(a.title)}"
-    fun share(platform: String) {
-        val t = Uri.encode(shareText); val u = Uri.encode(shareUrl)
-        when (platform) {
-            "copy" -> { (ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("NefuSoft", "$shareText \n\n$shareUrl")); toast = "Tautan berhasil disalin!" }
-            "api" -> ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "$shareText\n\nLink: $shareUrl"), "Bagikan"))
-            "fb" -> openUrl(ctx, "https://www.facebook.com/sharer/sharer.php?u=$u")
-            "x" -> openUrl(ctx, "https://twitter.com/intent/tweet?url=$u&text=$t")
-            "tg" -> openUrl(ctx, "https://t.me/share/url?url=$u&text=$t")
-            "wa" -> openUrl(ctx, "https://wa.me/?text=${Uri.encode("$shareText $shareUrl")}")
-        }
     }
     fun goPrev() { eps.getOrNull(epIndex + 1)?.let { epId = it.id } }
     fun goNext() { eps.getOrNull(epIndex - 1)?.let { epId = it.id } }
@@ -193,19 +178,6 @@ fun WatchScreen(animeId: String, startEp: String?, activity: Activity, open: (St
                         }
                         Text("hidupkan untuk memutar otomatis episode selanjutnya", fontSize = 10.sp, fontWeight = FontWeight.Bold,
                             color = if (autoNext) Gold.copy(alpha = .7f) else Color.White.copy(alpha = .4f))
-                    }
-                }
-                // Sebarkan keseruan
-                item {
-                    Card16 {
-                        Text("SEBARKAN KESERUAN INI!", fontSize = 14.sp, fontWeight = FontWeight.Black)
-                        Text("Bagikan keseruan nonton anime ini ke teman-temanmu!", fontSize = 11.sp, color = Color.White.copy(alpha = .6f), modifier = Modifier.padding(top = 2.dp, bottom = 12.dp))
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            listOf("api" to "Bagikan", "copy" to "Salin Link", "wa" to "WhatsApp", "tg" to "Telegram", "x" to "X", "fb" to "Facebook").forEach { (k, label) ->
-                                Text(label, fontSize = 11.sp, fontWeight = FontWeight.Black, color = Color.White,
-                                    modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(Color.White.copy(alpha = .08f)).clickable { share(k) }.padding(horizontal = 14.dp, vertical = 9.dp))
-                            }
-                        }
                     }
                 }
                 // Daftar Episode
@@ -278,10 +250,6 @@ fun WatchScreen(animeId: String, startEp: String?, activity: Activity, open: (St
                             Icon(Icons.Default.FolderOpen, null, Modifier.size(16.dp)); Spacer(Modifier.width(8.dp)); Text("Buka Halaman Unduhan", fontSize = 12.sp, fontWeight = FontWeight.Black)
                         }
                     }
-                }
-                if (recs.isNotEmpty()) {
-                    item { Text("REKOMENDASI LAINNYA", fontSize = 14.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp) }
-                    item { LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) { items(recs) { PosterCard(it, Modifier.width(104.dp)) { open(it.id) } } } }
                 }
             }
         }
