@@ -50,7 +50,7 @@ fun HomeScreen(open: (String) -> Unit) {
         }
         loading = false
     }
-    if (loading) return Loading()
+    if (loading) return HomeSkeleton()
 
     val today = (schedule[todayKey()] ?: emptyList()).filter { it.status == "ONGOING" }
     val hero = today.ifEmpty { ongoing.take(5) }

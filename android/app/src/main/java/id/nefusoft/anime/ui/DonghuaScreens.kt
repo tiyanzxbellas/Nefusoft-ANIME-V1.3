@@ -98,7 +98,7 @@ fun DonghuaHomeScreen(open: (String) -> Unit) {
         when {
             browsing -> Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
                 Spacer(Modifier.height(8.dp))
-                if (loading) Loading() else if (results.isEmpty()) Empty("Tidak ditemukan") else LazyVerticalGrid(GridCells.Adaptive(104.dp), Modifier.weight(1f),
+                if (loading) PosterGridSkeleton(Modifier.weight(1f)) else if (results.isEmpty()) Empty("Tidak ditemukan") else LazyVerticalGrid(GridCells.Adaptive(104.dp), Modifier.weight(1f),
                     horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     items(results) { CoverCard(it.title, it.poster, it.sub, it.status) { open(it.url) } }
                 }
@@ -112,7 +112,7 @@ fun DonghuaHomeScreen(open: (String) -> Unit) {
                 Text("Gagal Memuat Donghua", fontWeight = FontWeight.Black)
                 Text(homeError ?: "", fontSize = 11.sp, color = Color.White.copy(alpha = .5f))
                 Button({ retry++ }, Modifier.padding(top = 8.dp), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)) { Text("Coba Lagi") }
-            } else Loading()
+            } else HomeSkeleton()
             else -> LazyColumn(contentPadding = PaddingValues(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
                 val hero = h.ongoing.take(5)
                 if (hero.isNotEmpty()) item {
@@ -154,7 +154,7 @@ fun DonghuaDetailScreen(url: String, openEpisode: (String, String) -> Unit) {
     LaunchedEffect(url, retry) { error = false; d = runCatching { DonghuaApi.detail(url) }.getOrNull(); error = d == null }
     val m = d ?: return if (error) Column(Modifier.fillMaxSize(), Arrangement.Center, Alignment.CenterHorizontally) {
         Text("Gagal memuat detail", color = Color.White.copy(alpha = .6f)); Button({ retry++ }, Modifier.padding(top = 8.dp)) { Text("Coba Lagi") }
-    } else Loading()
+    } else DetailSkeleton()
     val eps = m.episodes.filter { search.isEmpty() || it.label.contains(search, true) }
     LazyColumn(contentPadding = PaddingValues(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
@@ -207,7 +207,7 @@ fun DonghuaWatchScreen(url: String, seriesUrl: String, goEpisode: (String) -> Un
     }
     val (w, siblings) = data ?: return if (failed) Column(Modifier.fillMaxSize(), Arrangement.Center, Alignment.CenterHorizontally) {
         Text("Gagal memuat episode", color = Color.White.copy(alpha = .6f)); Button({ retry++ }, Modifier.padding(top = 8.dp)) { Text("Coba Lagi") }
-    } else Loading()
+    } else WatchSkeleton()
     val pos = siblings.indexOfFirst { it.url.trimEnd('/') == url.trimEnd('/') }
     Column(Modifier.fillMaxSize()) {
         Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).background(Color.Black)) {

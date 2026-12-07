@@ -52,7 +52,7 @@ fun ExploreScreen(initialQuery: String, open: (String) -> Unit) {
         }
         Spacer(Modifier.height(12.dp))
         when {
-            loading -> Loading()
+            loading -> PosterGridSkeleton(Modifier.weight(1f))
             results.isEmpty() -> Empty("Tidak ditemukan")
             else -> LazyVerticalGrid(GridCells.Adaptive(104.dp), Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)) {

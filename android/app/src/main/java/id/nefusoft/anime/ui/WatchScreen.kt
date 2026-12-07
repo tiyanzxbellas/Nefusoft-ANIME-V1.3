@@ -74,7 +74,7 @@ fun WatchScreen(animeId: String, startEp: String?, activity: Activity, open: (St
     } }
     BackHandler(fullscreen) { fullscreen = false }
 
-    val d = detail ?: return Loading()
+    val d = detail ?: return WatchSkeleton()
     val eps = d.episodes
     val currentEp = eps.firstOrNull { it.id == epId }
     val startAt = remember(epId) {
@@ -179,7 +179,7 @@ private fun VideoPlayer(
     Box(modifier.background(Color.Black).clickable { showControls = !showControls }) {
         AndroidView({ PlayerView(it).apply { this.player = player; useController = false } }, Modifier.fillMaxSize())
         if (buffering && server?.isDirect() == true) CircularProgressIndicator(Modifier.align(Alignment.Center), color = Gold)
-        if (server == null) Text("Memuat server…", Modifier.align(Alignment.Center), color = Color.White.copy(alpha = .6f))
+        if (server == null) SkeletonBox(Modifier.fillMaxSize(), 0.dp)
         else if (!server.isDirect()) Column(Modifier.align(Alignment.Center).padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text("Server ini berupa embed. Pilih server lain atau buka di browser.", fontSize = 12.sp, color = Color.White.copy(alpha = .7f))
             OutlinedButton({ ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(server.link))) }, Modifier.padding(top = 8.dp)) { Text("Buka di browser") }

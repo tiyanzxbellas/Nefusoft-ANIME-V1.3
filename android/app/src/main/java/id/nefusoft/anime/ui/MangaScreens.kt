@@ -81,7 +81,7 @@ fun MangaHomeScreen(open: (String) -> Unit) {
         when {
             browsing -> Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
                 Spacer(Modifier.height(8.dp))
-                if (loading) Loading() else if (results.isEmpty()) Empty("Tidak ditemukan") else LazyVerticalGrid(GridCells.Adaptive(104.dp), Modifier.weight(1f),
+                if (loading) PosterGridSkeleton(Modifier.weight(1f)) else if (results.isEmpty()) Empty("Tidak ditemukan") else LazyVerticalGrid(GridCells.Adaptive(104.dp), Modifier.weight(1f),
                     horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     items(results) { CoverCard(it.title, it.img, it.type, it.chapter) { open(it.slug) } }
                 }
@@ -91,7 +91,7 @@ fun MangaHomeScreen(open: (String) -> Unit) {
                     OutlinedButton({ page++ }, enabled = results.size >= 10) { Text("Berikutnya") }
                 }
             }
-            d == null -> Loading()
+            d == null -> HomeSkeleton()
             else -> LazyColumn(contentPadding = PaddingValues(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
                 if (d.banners.isNotEmpty()) item {
                     val banners = d.banners.take(5)
@@ -133,7 +133,7 @@ fun MangaDetailScreen(slug: String, openChapter: (String) -> Unit) {
     LaunchedEffect(slug, retry) { failed = false; d = MangaApi.detail(slug); failed = d == null }
     val m = d ?: return if (failed) Column(Modifier.fillMaxSize(), Arrangement.Center, Alignment.CenterHorizontally) {
         Text("Gagal memuat detail", color = Color.White.copy(alpha = .6f)); Button({ retry++ }, Modifier.padding(top = 8.dp)) { Text("Coba Lagi") }
-    } else Loading()
+    } else DetailSkeleton()
     val chapters = m.chapters.filter { search.isEmpty() || it.label.contains(search) }
     LazyColumn(contentPadding = PaddingValues(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
@@ -196,7 +196,7 @@ fun MangaReaderScreen(slug: String, chapterId: String, goChapter: (String) -> Un
     }
     val imgs = images
     when {
-        imgs == null -> Loading()
+        imgs == null -> ReaderSkeleton()
         imgs.isEmpty() -> Column(Modifier.fillMaxSize(), Arrangement.Center, Alignment.CenterHorizontally) {
             Text("Gambar Gagal Dimuat", fontWeight = FontWeight.Black)
             Text("Lembar chapter gagal diambil dari server.", fontSize = 11.sp, color = Color.White.copy(alpha = .5f))

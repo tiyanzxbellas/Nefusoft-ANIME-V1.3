@@ -40,8 +40,7 @@ fun Badge(text: String, modifier: Modifier = Modifier) {
 fun PosterCard(a: Anime, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Column(modifier.clickable(onClick = onClick), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Box {
-            AsyncImage(a.poster, a.title, Modifier.fillMaxWidth().aspectRatio(2f / 3f).clip(RoundedCornerShape(12.dp)).background(CardBg),
-                contentScale = ContentScale.Crop)
+            ShimmerImage(a.poster, a.title, Modifier.fillMaxWidth().aspectRatio(2f / 3f).clip(RoundedCornerShape(12.dp)))
             Badge(a.type.ifEmpty { a.status }, Modifier.align(Alignment.TopStart).padding(6.dp))
         }
         Text(a.title, maxLines = 2, overflow = TextOverflow.Ellipsis, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color.White.copy(alpha = 0.9f))
@@ -67,7 +66,7 @@ fun Empty(text: String) = Box(Modifier.fillMaxSize().padding(32.dp), Alignment.C
 fun CoverCard(title: String, img: String, badge: String, sub: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Column(modifier.clickable(onClick = onClick), verticalArrangement = Arrangement.spacedBy(5.dp)) {
         Box {
-            AsyncImage(img, title, Modifier.fillMaxWidth().aspectRatio(2f / 3f).clip(RoundedCornerShape(12.dp)).background(CardBg), contentScale = ContentScale.Crop)
+            ShimmerImage(img, title, Modifier.fillMaxWidth().aspectRatio(2f / 3f).clip(RoundedCornerShape(12.dp)))
             Badge(badge, Modifier.align(Alignment.TopStart).padding(6.dp))
         }
         Text(title, maxLines = 2, overflow = TextOverflow.Ellipsis, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color.White.copy(alpha = 0.9f))

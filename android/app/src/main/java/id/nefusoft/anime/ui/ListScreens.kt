@@ -40,7 +40,7 @@ fun OngoingScreen(open: (String) -> Unit) {
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         SectionTitle("Ongoing Anime", "Anime yang sedang tayang saat ini")
         Spacer(Modifier.height(8.dp))
-        if (list.isEmpty() && loading) Loading() else LazyVerticalGrid(GridCells.Adaptive(104.dp), Modifier.weight(1f),
+        if (list.isEmpty() && loading) PosterGridSkeleton(Modifier.weight(1f)) else LazyVerticalGrid(GridCells.Adaptive(104.dp), Modifier.weight(1f),
             horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             items(list) { PosterCard(it) { open(it.id) } }
             item { OutlinedButton({ page++ }, enabled = !loading) { Text(if (loading) "Memuat…" else "Muat lagi") } }
@@ -62,7 +62,7 @@ fun ScheduleScreen(open: (String) -> Unit) {
         }
         val list = schedule?.get(day)
         when {
-            schedule == null -> Loading()
+            schedule == null -> ListSkeleton()
             list.isNullOrEmpty() -> Empty("Belum ada jadwal")
             else -> LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 items(list) { a ->
