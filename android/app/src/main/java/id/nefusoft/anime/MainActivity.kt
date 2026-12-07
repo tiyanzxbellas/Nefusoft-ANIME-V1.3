@@ -63,7 +63,7 @@ fun App(activity: ComponentActivity) {
         topBar = { if (!watching) TopBar({ go("explore") }, { go("settings") }) },
         bottomBar = { if (!watching) BottomNav(DESTS.firstOrNull { route.startsWith(it.route) }?.route ?: "") { go(it) } }) { pad ->
         NavHost(nav, "home", Modifier.padding(pad)) {
-            composable("home") { HomeScreen(open) }
+            composable("home") { HomeScreen(open) { r -> go(r) } }
             composable("explore?q={q}", listOf(navArgument("q") { type = NavType.StringType; defaultValue = "" })) {
                 ExploreScreen(it.arguments?.getString("q") ?: "", open)
             }

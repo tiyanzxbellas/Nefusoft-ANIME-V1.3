@@ -13,6 +13,7 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -38,7 +39,7 @@ private object HomeCache { var schedule: Map<String, List<Anime>>? = null; var o
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun HomeScreen(open: (String) -> Unit) {
+fun HomeScreen(open: (String) -> Unit, seeAll: (String) -> Unit) {
     var schedule by remember { mutableStateOf(HomeCache.schedule ?: emptyMap()) }
     var ongoing by remember { mutableStateOf(HomeCache.ongoing ?: emptyList()) }
     var popular by remember { mutableStateOf(HomeCache.popular ?: emptyList()) }
@@ -77,8 +78,8 @@ fun HomeScreen(open: (String) -> Unit) {
                 }
             }
         }
-        item { Row2("Anime yang sedang tayang", "Ongoing", ongoing.take(15), open) }
-        if (today.isNotEmpty()) item { Row2("Anime hari ini", "Today", today.take(15), open) }
+        item { Row2("Anime yang sedang tayang", "Ongoing", ongoing.take(15), open) { seeAll("ongoing") } }
+        if (today.isNotEmpty()) item { Row2("Anime hari ini", "Today", today.take(15), open) { seeAll("schedule") } }
         item { Column(Modifier.padding(horizontal = 16.dp)) { SectionTitle("Anime populer sepanjang waktu") } }
         itemsIndexed(popular.take(10)) { i, a ->
             Row(Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(96.dp).clip(RoundedCornerShape(16.dp))
@@ -96,10 +97,15 @@ fun HomeScreen(open: (String) -> Unit) {
 }
 
 @Composable
-private fun Row2(title: String, tag: String, list: List<Anime>, open: (String) -> Unit) {
+private fun Row2(title: String, tag: String, list: List<Anime>, open: (String) -> Unit, onSeeAll: () -> Unit) {
     Column {
-        Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            SectionTitle(title); Badge(tag)
+        Row(Modifier.padding(horizontal = 16.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            SectionTitle(title); Spacer(Modifier.width(8.dp)); Badge(tag)
+            Spacer(Modifier.weight(1f))
+            Row(Modifier.clickable(onClick = onSeeAll).padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("Lihat Semua", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Default.ChevronRight, null, tint = Color.White, modifier = Modifier.size(20.dp))
+            }
         }
         LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             items(list) { PosterCard(it, Modifier.width(108.dp)) { open(it.id) } }
