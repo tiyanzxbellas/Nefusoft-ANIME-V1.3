@@ -74,4 +74,3 @@ fun NotificationSettings(ctx: Context) {
 }
 
 @Composable
-fun ComingSoon(name: String) = Empty("Halaman $name versi aplikasi segera hadir")
