@@ -61,3 +61,16 @@ fun Loading() = Box(Modifier.fillMaxSize(), Alignment.Center) { CircularProgress
 fun Empty(text: String) = Box(Modifier.fillMaxSize().padding(32.dp), Alignment.Center) {
     Text(text, color = Color.White.copy(alpha = 0.5f), fontWeight = FontWeight.Bold)
 }
+
+/** Kartu poster umum (Manga & Donghua). */
+@Composable
+fun CoverCard(title: String, img: String, badge: String, sub: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Column(modifier.clickable(onClick = onClick), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        Box {
+            AsyncImage(img, title, Modifier.fillMaxWidth().aspectRatio(2f / 3f).clip(RoundedCornerShape(12.dp)).background(CardBg), contentScale = ContentScale.Crop)
+            Badge(badge, Modifier.align(Alignment.TopStart).padding(6.dp))
+        }
+        Text(title, maxLines = 2, overflow = TextOverflow.Ellipsis, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color.White.copy(alpha = 0.9f))
+        if (sub.isNotBlank()) Text(sub, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 10.sp, color = Gold)
+    }
+}

@@ -56,13 +56,13 @@ fun App(activity: ComponentActivity) {
     val nav = rememberNavController()
     LaunchedEffect(Unit) { activity.intent.getStringExtra("anime_id")?.let { nav.navigate("anime/$it") } }
     val route = nav.currentBackStackEntryAsState().value?.destination?.route ?: "home"
-    val watching = route.startsWith("anime/")
+    val watching = route.startsWith("anime/") || route.startsWith("manga/read")
     val open: (String) -> Unit = { nav.navigate("anime/$it") }
     fun go(r: String) = nav.navigate(r) { popUpTo("home"); launchSingleTop = true }
 
     Scaffold(containerColor = Bg,
         topBar = { if (!watching) TopBar({ go("explore") }, { go("settings") }, Auth.saved(activity)?.avatar) },
-        bottomBar = { if (!watching) BottomNav(route.substringBefore("?")) { go(it) } }) { pad ->
+        bottomBar = { if (!watching) BottomNav(DESTS.firstOrNull { route.startsWith(it.route) }?.route ?: "") { go(it) } }) { pad ->
         NavHost(nav, "home", Modifier.padding(pad)) {
             composable("home") { HomeScreen(open) }
             composable("explore?q={q}", listOf(navArgument("q") { type = NavType.StringType; defaultValue = "" })) {
@@ -73,8 +73,27 @@ fun App(activity: ComponentActivity) {
             composable("favorites") { FavoritesScreen(activity, open) }
             composable("history") { HistoryScreen(activity) { id, ep -> nav.navigate("anime/$id?ep=${Uri.encode(ep)}") } }
             composable("settings") { SettingsScreen(activity) }
-            composable("donghua") { ComingSoon("Donghua") }
-            composable("manga") { ComingSoon("Manga") }
+            composable("manga") { MangaHomeScreen { nav.navigate("manga/detail/${Uri.encode(it)}") } }
+            composable("manga/detail/{slug}") {
+                val slug = it.arguments!!.getString("slug")!!
+                MangaDetailScreen(slug) { ch -> nav.navigate("manga/read/${Uri.encode(slug)}/${Uri.encode(ch)}") }
+            }
+            composable("manga/read/{slug}/{ch}") {
+                val slug = it.arguments!!.getString("slug")!!
+                MangaReaderScreen(slug, it.arguments!!.getString("ch")!!) { ch ->
+                    nav.navigate("manga/read/${Uri.encode(slug)}/${Uri.encode(ch)}") { popUpTo("manga/detail/{slug}") }
+                }
+            }
+            composable("donghua") { DonghuaHomeScreen { nav.navigate("donghua/detail?url=${Uri.encode(it)}") } }
+            composable("donghua/detail?url={url}", listOf(navArgument("url") { type = NavType.StringType })) {
+                val url = it.arguments!!.getString("url")!!
+                DonghuaDetailScreen(url) { ep, series -> nav.navigate("donghua/watch?url=${Uri.encode(ep)}&series=${Uri.encode(series)}") }
+            }
+            composable("donghua/watch?url={url}&series={series}", listOf(navArgument("url") { type = NavType.StringType },
+                navArgument("series") { type = NavType.StringType; defaultValue = "" })) {
+                val url = it.arguments!!.getString("url")!!; val series = it.arguments?.getString("series") ?: ""
+                DonghuaWatchScreen(url, series) { ep -> nav.navigate("donghua/watch?url=${Uri.encode(ep)}&series=${Uri.encode(series)}") { popUpTo("donghua/detail?url={url}") } }
+            }
             composable("anime/{id}?ep={ep}", listOf(navArgument("id") { type = NavType.StringType },
                 navArgument("ep") { type = NavType.StringType; nullable = true; defaultValue = null })) {
                 WatchScreen(it.arguments!!.getString("id")!!, it.arguments?.getString("ep"), activity, open)
