@@ -72,5 +72,3 @@ fun NotificationSettings(ctx: Context) {
         Text("Dicek otomatis tiap ±15 menit di latar belakang.", fontSize = 10.sp, modifier = Modifier.padding(top = 4.dp))
     }
 }
-
-@Composable
