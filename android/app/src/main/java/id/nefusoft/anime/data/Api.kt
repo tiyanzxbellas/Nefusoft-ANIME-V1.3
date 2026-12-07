@@ -11,7 +11,7 @@ import java.net.URLEncoder
 
 data class Anime(
     val id: String, val title: String, val poster: String, val cover: String,
-    val status: String, val type: String, val synopsis: String = "", val genre: String = "",
+    val status: String, val type: String, val synopsis: String = "", val genre: String = "", val time: String = "",
 )
 data class Episode(val id: String, val index: String)
 data class Server(val link: String, val quality: String, val type: String)
@@ -32,10 +32,23 @@ object Api {
         poster = optString("image_poster").ifEmpty { optString("image_cover") },
         cover = optString("image_cover").ifEmpty { optString("image_poster") },
         status = optString("status"), type = optString("type"),
-        synopsis = optString("synopsis"), genre = optString("genre"),
+        synopsis = optString("synopsis"), genre = optString("genre"), time = optString("time"),
     )
     private fun JSONArray?.toAnimeList(): List<Anime> =
         if (this == null) emptyList() else (0 until length()).map { getJSONObject(it).toAnime() }
+
+    suspend fun schedule(): Map<String, List<Anime>> {
+        val d = get("/schedule").optJSONObject("data") ?: return emptyMap()
+        return d.keys().asSequence().associateWith { d.optJSONArray(it).toAnimeList() }
+    }
+    suspend fun genres(): List<Pair<String, String>> {
+        val a = get("/genre").optJSONArray("data") ?: return emptyList()
+        return (0 until a.length()).map { a.getJSONObject(it) }.map {
+            it.optString("id") to it.optString("name").ifEmpty { it.optString("title") }
+        }
+    }
+    suspend fun byGenres(ids: List<String>, page: Int = 1) =
+        get("/genre?" + ids.joinToString("&") { "id=$it" } + "&page=$page").optJSONArray("data").toAnimeList()
 
     suspend fun ongoing(page: Int = 0) = get("/ongoing?page=$page").optJSONArray("data").toAnimeList()
     suspend fun popular(page: Int = 1) = get("/popular?page=$page").optJSONArray("data").toAnimeList()

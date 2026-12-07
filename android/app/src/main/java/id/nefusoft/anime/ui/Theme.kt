@@ -1,0 +1,63 @@
+package id.nefusoft.anime.ui
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
+import id.nefusoft.anime.data.Anime
+
+val Bg = Color(0xFF0A0A0C)
+val CardBg = Color(0xFF16161A)
+val Gold = Color(0xFFF6CF80)
+
+@Composable
+fun NefuTheme(content: @Composable () -> Unit) = MaterialTheme(
+    colorScheme = darkColorScheme(primary = Gold, onPrimary = Color.Black, background = Bg, surface = CardBg,
+        onBackground = Color.White, onSurface = Color.White, surfaceVariant = CardBg, secondaryContainer = Color(0xFF26262C)),
+    content = content,
+)
+
+@Composable
+fun Badge(text: String, modifier: Modifier = Modifier) {
+    if (text.isBlank()) return
+    Text(text.uppercase(), modifier.clip(RoundedCornerShape(4.dp)).background(Color.Black.copy(alpha = 0.85f)).padding(horizontal = 6.dp, vertical = 2.dp),
+        color = Gold, fontSize = 9.sp, fontWeight = FontWeight.Black)
+}
+
+@Composable
+fun PosterCard(a: Anime, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Column(modifier.clickable(onClick = onClick), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Box {
+            AsyncImage(a.poster, a.title, Modifier.fillMaxWidth().aspectRatio(2f / 3f).clip(RoundedCornerShape(12.dp)).background(CardBg),
+                contentScale = ContentScale.Crop)
+            Badge(a.type.ifEmpty { a.status }, Modifier.align(Alignment.TopStart).padding(6.dp))
+        }
+        Text(a.title, maxLines = 2, overflow = TextOverflow.Ellipsis, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color.White.copy(alpha = 0.9f))
+    }
+}
+
+@Composable
+fun SectionTitle(title: String, subtitle: String? = null) = Column(Modifier.padding(vertical = 4.dp)) {
+    Text(title, fontSize = 18.sp, fontWeight = FontWeight.Black, color = Color.White)
+    subtitle?.let { Text(it, fontSize = 11.sp, color = Color.White.copy(alpha = 0.5f)) }
+}
+
+@Composable
+fun Loading() = Box(Modifier.fillMaxSize(), Alignment.Center) { CircularProgressIndicator(color = Gold) }
+
+@Composable
+fun Empty(text: String) = Box(Modifier.fillMaxSize().padding(32.dp), Alignment.Center) {
+    Text(text, color = Color.White.copy(alpha = 0.5f), fontWeight = FontWeight.Bold)
+}
