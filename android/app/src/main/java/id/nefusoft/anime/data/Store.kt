@@ -4,7 +4,7 @@ import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** Favorit & riwayat lokal. Nama field sama dengan versi web (siap disinkronkan ke Supabase). */
+/** Favorit & riwayat lokal (+ backup/restore file JSON). */
 object Store {
     private fun sp(c: Context) = c.getSharedPreferences("nefusoft_store", Context.MODE_PRIVATE)
     private fun read(c: Context, key: String): List<JSONObject> {
@@ -40,4 +40,27 @@ object Store {
     }
     fun removeAnimeHistory(c: Context, animeId: String) = write(c, "history", read(c, "history").filter { it.optString("anime_id") != animeId })
     fun watchedEpisodeCount(c: Context) = read(c, "history").size
+
+    // ---- Backup / restore (file JSON) ----
+    fun exportAll(c: Context): String = JSONObject()
+        .put("app", "nefusoft-anime").put("version", 1).put("exported_at", java.time.Instant.now().toString())
+        .put("favorites", JSONArray(read(c, "favorites"))).put("history", JSONArray(read(c, "history"))).toString(2)
+
+    /** Gabungkan (merge) isi backup ke data sekarang. Return (favorit baru, riwayat baru/lebih baru). */
+    fun importAll(c: Context, text: String): Pair<Int, Int> {
+        val root = JSONObject(text)
+        require(root.optString("app") == "nefusoft-anime") { "File bukan backup NefuSoft" }
+        fun arr(k: String) = root.optJSONArray(k)?.let { a -> (0 until a.length()).map { a.getJSONObject(it) } } ?: emptyList()
+        val favs = read(c, "favorites").toMutableList(); var addedF = 0
+        arr("favorites").forEach { f -> if (favs.none { it.optString("anime_id") == f.optString("anime_id") }) { favs += f; addedF++ } }
+        write(c, "favorites", favs)
+        val hist = read(c, "history").toMutableList(); var addedH = 0
+        arr("history").forEach { h ->
+            val i = hist.indexOfFirst { it.optString("anime_id") == h.optString("anime_id") && it.optString("episode_index") == h.optString("episode_index") }
+            if (i < 0) { hist += h; addedH++ }
+            else if (h.optString("updated_at") > hist[i].optString("updated_at")) { hist[i] = h; addedH++ }
+        }
+        write(c, "history", hist)
+        return addedF to addedH
+    }
 }

@@ -2,6 +2,9 @@ package id.nefusoft.anime.ui
 
 import android.content.Context
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import android.widget.Toast
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -27,7 +30,34 @@ fun SettingsScreen(activity: ComponentActivity) {
         Text("$watched episode ditonton • $favs favorit", fontSize = 12.sp, color = androidx.compose.ui.graphics.Color.White.copy(alpha = .6f))
         Text("Riwayat dan favorit tersimpan di aplikasi ini (di perangkatmu).", fontSize = 11.sp,
             color = androidx.compose.ui.graphics.Color.White.copy(alpha = .4f), modifier = Modifier.padding(top = 4.dp))
+        BackupSection(activity)
         NotificationSettings(activity)
+    }
+}
+
+@Composable
+fun BackupSection(activity: ComponentActivity) {
+    fun toast(m: String) = Toast.makeText(activity, m, Toast.LENGTH_LONG).show()
+    val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) runCatching {
+            activity.contentResolver.openOutputStream(uri)!!.use { it.write(Store.exportAll(activity).toByteArray()) }
+        }.onSuccess { toast("Backup tersimpan") }.onFailure { toast("Gagal ekspor: ${it.message}") }
+    }
+    val import = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) runCatching {
+            Store.importAll(activity, activity.contentResolver.openInputStream(uri)!!.use { String(it.readBytes()) })
+        }.onSuccess { (f, h) -> toast("Impor selesai: $f favorit baru, $h riwayat diperbarui") }
+            .onFailure { toast("Gagal impor: ${it.message}") }
+    }
+    Column(Modifier.fillMaxWidth().padding(top = 24.dp)) {
+        Text("Backup data", fontWeight = FontWeight.Black, fontSize = 16.sp)
+        Text("Simpan favorit & riwayat ke file, lalu pulihkan setelah install ulang atau pindah HP.", fontSize = 11.sp,
+            color = androidx.compose.ui.graphics.Color.White.copy(alpha = .5f))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
+            Button({ export.launch("nefusoft-backup-${java.time.LocalDate.now()}.json") },
+                colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = androidx.compose.ui.graphics.Color.Black)) { Text("Ekspor Data", fontWeight = FontWeight.Black) }
+            OutlinedButton({ import.launch(arrayOf("application/json", "*/*")) }) { Text("Impor Data") }
+        }
     }
 }
 
