@@ -1,16 +1,14 @@
 # NefuSoft Anime – Aplikasi Android Native
 
-Versi web tetap di root repo. Folder ini = aplikasi Android native (bukan WebView).
+Versi web tetap di root repo. Folder ini = aplikasi Android native (bukan WebView, kecuali kotak video embed Donghua).
 
-**Bahasa:** Kotlin (UI Jetpack Compose, jaringan, login) · Java (`NativeBridge.java`) · C (`checksum.c`) · C++ (`native-lib.cpp`, via JNI/NDK).
+**Bahasa:** Kotlin (UI Jetpack Compose, jaringan), Java (`NativeBridge.java`), C (`checksum.c`), C++ (`native-lib.cpp`) via JNI/NDK.
 
-## Login Google native
-Memakai Credential Manager → pemilih akun bawaan Android menampilkan akun Google yang sudah ada di HP (tanpa ketik email/password). ID token ditukar ke sesi Supabase yang sama dengan web.
+- Favorit & riwayat tonton disimpan lokal di aplikasi.
+- Notifikasi pembaruan anime/manga/donghua lewat WorkManager (±15 menit).
 
-Setup sekali:
-1. Google Cloud Console → buat **OAuth Client ID tipe Web** (ini `GOOGLE_WEB_CLIENT_ID`) dan **tipe Android** (package `id.nefusoft.anime` + SHA-1 keystore).
-2. Supabase → Auth → Providers → Google: tambahkan Web Client ID tadi ke *Authorized Client IDs* (aktifkan *Skip nonce check*).
-3. GitHub → Settings → Secrets → Actions: isi `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `GOOGLE_WEB_CLIENT_ID`.
-4. Actions → **Build Android APK** → Run workflow → unduh APK dari Artifacts.
-
-Build lokal: `cd android && SUPABASE_URL=... SUPABASE_ANON_KEY=... GOOGLE_WEB_CLIENT_ID=... gradle assembleDebug`
+## Build & rilis
+Push ke folder `android/` → GitHub Actions membangun APK dan memperbaruinya di **Releases → android-latest**.
+APK ditandatangani dengan keystore tetap dari GitHub Secrets (`KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`),
+dan `versionCode` naik otomatis (nomor run), sehingga update bisa langsung ditimpa tanpa uninstall.
+**Simpan cadangan keystore — kalau hilang, update tidak bisa menimpa versi lama.**

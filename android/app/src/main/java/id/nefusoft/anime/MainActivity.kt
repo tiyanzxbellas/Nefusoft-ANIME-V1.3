@@ -25,7 +25,6 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.NavType
 import androidx.navigation.compose.*
 import androidx.navigation.navArgument
-import id.nefusoft.anime.data.Auth
 import id.nefusoft.anime.notify.Notifier
 import id.nefusoft.anime.notify.UpdateWorker
 import id.nefusoft.anime.ui.*
@@ -61,7 +60,7 @@ fun App(activity: ComponentActivity) {
     fun go(r: String) = nav.navigate(r) { popUpTo("home"); launchSingleTop = true }
 
     Scaffold(containerColor = Bg,
-        topBar = { if (!watching) TopBar({ go("explore") }, { go("settings") }, Auth.saved(activity)?.avatar) },
+        topBar = { if (!watching) TopBar({ go("explore") }, { go("settings") }) },
         bottomBar = { if (!watching) BottomNav(DESTS.firstOrNull { route.startsWith(it.route) }?.route ?: "") { go(it) } }) { pad ->
         NavHost(nav, "home", Modifier.padding(pad)) {
             composable("home") { HomeScreen(open) }
@@ -103,13 +102,13 @@ fun App(activity: ComponentActivity) {
 }
 
 @Composable
-private fun TopBar(search: () -> Unit, profile: () -> Unit, avatar: String?) {
+private fun TopBar(search: () -> Unit, profile: () -> Unit) {
     Row(Modifier.fillMaxWidth().background(Bg).statusBarsPadding().padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Image(painterResource(R.drawable.nefusoft), "NefuSoft", Modifier.size(40.dp))
         Text("NefuSoft", fontWeight = FontWeight.Black, fontSize = 18.sp, modifier = Modifier.padding(start = 8.dp))
         Spacer(Modifier.weight(1f))
         IconButton(search) { Icon(Icons.Default.Search, "Cari", tint = Gold) }
-        IconButton(profile) { Icon(Icons.Default.Person, "Profil", tint = Gold) }
+        IconButton(profile) { Icon(Icons.Default.Settings, "Pengaturan", tint = Gold) }
     }
 }
 
