@@ -12,6 +12,7 @@ import java.io.File
 data class DownloadItem(
     val id: String, val animeId: String, val epId: String, val title: String, val ep: String, val quality: String, val poster: String,
     val url: String, val file: String, val status: String, val bytes: Long, val total: Long, val createdAt: Long,
+    val duration: Long = 0L, // durasi video (ms), dibaca dari file setelah selesai diunduh
 )
 
 /** Unduhan DI DALAM aplikasi: file disimpan di penyimpanan privat aplikasi (tidak muncul di galeri/file manager), bisa ditonton offline. */
@@ -21,10 +22,10 @@ object Downloads {
 
     private fun toJson(i: DownloadItem) = JSONObject().put("id", i.id).put("animeId", i.animeId).put("epId", i.epId).put("title", i.title).put("ep", i.ep)
         .put("quality", i.quality).put("poster", i.poster).put("url", i.url).put("file", i.file).put("status", i.status)
-        .put("bytes", i.bytes).put("total", i.total).put("createdAt", i.createdAt)
+        .put("bytes", i.bytes).put("total", i.total).put("createdAt", i.createdAt).put("duration", i.duration)
     private fun fromJson(o: JSONObject) = DownloadItem(o.optString("id"), o.optString("animeId"), o.optString("epId"), o.optString("title"), o.optString("ep"),
         o.optString("quality"), o.optString("poster"), o.optString("url"), o.optString("file"), o.optString("status"),
-        o.optLong("bytes"), o.optLong("total", -1), o.optLong("createdAt"))
+        o.optLong("bytes"), o.optLong("total", -1), o.optLong("createdAt"), o.optLong("duration"))
 
     @Synchronized fun list(c: Context): List<DownloadItem> {
         val a = runCatching { JSONArray(sp(c).getString("items", "[]")) }.getOrDefault(JSONArray())
@@ -36,6 +37,12 @@ object Downloads {
         sp(c).edit().putString("items", JSONArray(all.map { toJson(it) }).toString()).apply()
     }
     @Synchronized fun update(c: Context, id: String, f: (DownloadItem) -> DownloadItem) { get(c, id)?.let { save(c, f(it)) } }
+
+    /** Baca durasi video (ms) langsung dari file. */
+    fun readDuration(path: String): Long = runCatching {
+        val r = android.media.MediaMetadataRetriever()
+        try { r.setDataSource(path); r.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLong() ?: 0L } finally { r.release() }
+    }.getOrDefault(0L)
 
     fun dir(c: Context) = File(c.filesDir, "downloads").apply { mkdirs() }
 

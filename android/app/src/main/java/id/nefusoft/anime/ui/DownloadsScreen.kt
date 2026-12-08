@@ -45,6 +45,11 @@ import id.nefusoft.anime.download.Downloads
 import kotlinx.coroutines.delay
 import java.io.File
 
+private fun clockSec(sec: Double): String {
+    val t = sec.toLong().coerceAtLeast(0); val h = t / 3600; val m = (t % 3600) / 60; val s = t % 60
+    return if (h > 0) "%d:%02d:%02d".format(h, m, s) else "%02d:%02d".format(m, s)
+}
+
 private fun size(b: Long): String = when {
     b >= 1_000_000_000 -> "%.2f GB".format(b / 1e9)
     b >= 1_000_000 -> "%.1f MB".format(b / 1e6)
@@ -56,7 +61,19 @@ fun DownloadsScreen(play: (String) -> Unit) {
     val ctx = LocalContext.current
     var items by remember { mutableStateOf(Downloads.list(ctx)) }
     var confirmDelete by remember { mutableStateOf<DownloadItem?>(null) }
-    LaunchedEffect(Unit) { while (true) { items = Downloads.list(ctx); delay(1000) } } // progres hidup
+    var hist by remember { mutableStateOf(Store.history(ctx)) }
+    LaunchedEffect(Unit) {
+        val tried = HashSet<String>()
+        while (true) {
+            items = Downloads.list(ctx); hist = Store.history(ctx) // progres & posisi tonton hidup
+            // unduhan lama yang belum punya durasi: baca dari file (sekali per item)
+            items.filter { it.status == Downloads.DONE && it.duration == 0L && File(it.file).exists() && tried.add(it.id) }.forEach { d ->
+                val ms = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { Downloads.readDuration(d.file) }
+                if (ms > 0) Downloads.update(ctx, d.id) { it.copy(duration = ms) }
+            }
+            delay(1000)
+        }
+    }
 
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         SectionTitle("Unduhan", "Tersimpan di aplikasi • bisa ditonton offline")
@@ -81,7 +98,17 @@ fun DownloadsScreen(play: (String) -> Unit) {
                                 Text("Mengunduh… ${size(d.bytes)}${if (d.total > 0) " / ${size(d.total)}" else ""}", fontSize = 10.sp, color = Color.White.copy(alpha = .6f))
                             }
                             Downloads.FAILED -> Text("Gagal • ${size(d.bytes)} terunduh", fontSize = 10.sp, color = MaterialTheme.colorScheme.error)
-                            else -> Text("Siap ditonton offline • ${size(d.total.coerceAtLeast(d.bytes))}", fontSize = 10.sp, color = Color.White.copy(alpha = .6f))
+                            else -> {
+                                val h = hist.firstOrNull { it.optString("anime_id") == d.animeId && it.optString("episode_index") == d.ep }
+                                val durSec = if (d.duration > 0) d.duration / 1000.0 else (h?.optDouble("duration", 0.0) ?: 0.0)
+                                val cur = h?.optDouble("current_time", 0.0) ?: 0.0
+                                val pct = if (durSec > 0) (cur / durSec).coerceIn(0.0, 1.0) else 0.0
+                                Text("Durasi: ${if (durSec > 0) clockSec(durSec) else "--:--"} • ${size(d.total.coerceAtLeast(d.bytes))}", fontSize = 10.sp, color = Color.White.copy(alpha = .6f))
+                                if (cur > 0) {
+                                    Text("Ditonton: ${clockSec(cur)} (${(pct * 100).toInt()}%)", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Gold)
+                                    LinearProgressIndicator({ pct.toFloat() }, Modifier.fillMaxWidth().height(3.dp).clip(RoundedCornerShape(2.dp)), color = Gold, trackColor = Color(0x1AFFFFFF))
+                                } else Text("Belum ditonton • siap offline", fontSize = 10.sp, color = Color.White.copy(alpha = .45f))
+                            }
                         }
                     }
                     if (d.status == Downloads.FAILED) IconButton({ Downloads.retry(ctx, d.id) }) { Icon(Icons.Default.Refresh, "Coba lagi", tint = Gold) }

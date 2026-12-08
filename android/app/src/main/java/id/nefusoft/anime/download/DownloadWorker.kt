@@ -68,7 +68,8 @@ class DownloadWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
                             }
                         }
                     }
-                    Downloads.update(applicationContext, id) { it.copy(status = Downloads.DONE, bytes = written, total = written) }
+                    val durMs = Downloads.readDuration(file.absolutePath)
+                    Downloads.update(applicationContext, id) { it.copy(status = Downloads.DONE, bytes = written, total = written, duration = durMs) }
                 }
             }
             Result.success()
