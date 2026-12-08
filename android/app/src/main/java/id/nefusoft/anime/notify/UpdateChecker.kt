@@ -126,7 +126,7 @@ object UpdateChecker {
             val url = a.absUrl("href"); if (url.isEmpty()) return@mapNotNull null
             val title = a.attr("title").ifEmpty { el.selectFirst(".tt, .title, h2")?.text() ?: "" }
             if (title.isEmpty()) return@mapNotNull null
-            val ep = el.selectFirst(".epx, .epxs, .limit")?.text()?.trim() ?: ""
+            val ep = (el.selectFirst(".bt .epx") ?: el.selectFirst(".epx, .epxs") ?: el.selectFirst(".limit"))?.text()?.trim() ?: ""
             "$url|$ep" to Update(NotifPrefs.DONGHUA, title, if (ep.isEmpty()) "Pembaruan baru" else "$ep tayang")
         }.distinctBy { it.first }
         return finish(ctx, NotifPrefs.DONGHUA, diff(ctx, NotifPrefs.DONGHUA, items))

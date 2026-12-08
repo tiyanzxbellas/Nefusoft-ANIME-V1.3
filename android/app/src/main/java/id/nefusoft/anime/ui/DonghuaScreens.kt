@@ -121,7 +121,7 @@ fun DonghuaHomeScreen(open: (String) -> Unit) {
                     HorizontalPager(pager, Modifier.fillMaxWidth().height(260.dp)) { i ->
                         val c = hero[i]
                         Box(Modifier.fillMaxSize().clickable { open(c.url) }) {
-                            AsyncImage(c.poster, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                            ShimmerImage(c.poster, null, Modifier.fillMaxSize())
                             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = .2f), Bg))))
                             Column(Modifier.align(Alignment.BottomStart).padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Badge(c.status.ifEmpty { "Ongoing" })
@@ -159,10 +159,10 @@ fun DonghuaDetailScreen(url: String, openEpisode: (String, String) -> Unit) {
     LazyColumn(contentPadding = PaddingValues(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
             Box(Modifier.fillMaxWidth().height(260.dp)) {
-                AsyncImage(m.poster, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                ShimmerImage(m.poster, null, Modifier.fillMaxSize())
                 Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = .3f), Bg))))
                 Row(Modifier.align(Alignment.BottomStart).padding(16.dp), verticalAlignment = Alignment.Bottom) {
-                    AsyncImage(m.poster, null, Modifier.width(100.dp).aspectRatio(2f / 3f).clip(RoundedCornerShape(10.dp)), contentScale = ContentScale.Crop)
+                    ShimmerImage(m.poster, null, Modifier.width(100.dp).aspectRatio(2f / 3f).clip(RoundedCornerShape(10.dp)))
                     Column(Modifier.padding(start = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Badge(m.info["status"] ?: "")
                         Text(m.title, fontSize = 18.sp, fontWeight = FontWeight.Black, maxLines = 3)

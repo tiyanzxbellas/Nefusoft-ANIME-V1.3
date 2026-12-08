@@ -59,7 +59,7 @@ object DonghuaApi {
             if (title.isEmpty()) continue
             val poster = abs(listOf("src", "data-lazy-src", "data-src", "data-original").map { img?.attr(it) ?: "" }.firstOrNull { it.isNotEmpty() && !it.startsWith("data:") }
                 ?: img?.attr("srcset")?.split(",")?.firstOrNull()?.trim()?.split(" ")?.firstOrNull() ?: "")
-            out += DCard(title, url, poster, el.selectFirst(".sb, .bt .sb")?.text()?.trim() ?: "", el.selectFirst(".epx, .epxs, .bt .epx, .limit")?.text()?.trim() ?: "")
+            out += DCard(title, url, poster, el.selectFirst(".sb, .bt .sb")?.text()?.trim() ?: "", (el.selectFirst(".bt .epx") ?: el.selectFirst(".epx, .epxs") ?: el.selectFirst(".limit"))?.text()?.trim() ?: "")
         }
         return out
     }

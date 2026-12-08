@@ -13,6 +13,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
@@ -42,10 +43,25 @@ fun Modifier.shimmer(): Modifier = composed {
 @Composable
 fun SkeletonBox(modifier: Modifier = Modifier, radius: Dp = 8.dp) = Box(modifier.clip(RoundedCornerShape(radius)).shimmer())
 
-/** Gambar dari URL; selama memuat tampil skeleton shimmer. */
+/** Urutan sumber gambar. Situs anichin memblokir hotlink, jadi lewat resizer wsrv.nl dulu (sama seperti web). */
+private fun imageSources(url: String): List<String> {
+    if (url.isBlank()) return emptyList()
+    val enc = java.net.URLEncoder.encode(url, "UTF-8")
+    val wsrv = "https://wsrv.nl/?url=$enc&w=400&output=webp&q=75&we"
+    val worker = "https://cf.tiyanstores.workers.dev/?url=$enc"
+    return if (url.contains("anichin", true)) listOf(wsrv, url, worker) else listOf(url, wsrv, worker)
+}
+
+/** Gambar dari URL dengan skeleton shimmer saat memuat dan otomatis pindah ke sumber cadangan kalau gagal. */
 @Composable
-fun ShimmerImage(model: String, desc: String?, modifier: Modifier, scale: ContentScale = ContentScale.Crop) =
-    SubcomposeAsyncImage(model, desc, modifier, contentScale = scale, loading = { SkeletonBox(Modifier.fillMaxSize(), 0.dp) })
+fun ShimmerImage(model: String, desc: String?, modifier: Modifier, scale: ContentScale = ContentScale.Crop) {
+    val sources = androidx.compose.runtime.remember(model) { imageSources(model) }
+    var idx by androidx.compose.runtime.remember(model) { androidx.compose.runtime.mutableIntStateOf(0) }
+    if (sources.isEmpty()) { SkeletonBox(modifier, 0.dp); return }
+    SubcomposeAsyncImage(sources[idx.coerceAtMost(sources.size - 1)], desc, modifier, contentScale = scale,
+        loading = { SkeletonBox(Modifier.fillMaxSize(), 0.dp) },
+        onError = { if (idx + 1 < sources.size) idx++ })
+}
 
 @Composable
 fun PosterSkeleton(modifier: Modifier = Modifier) = Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
