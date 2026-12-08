@@ -34,7 +34,7 @@ object Store {
     fun saveHistory(c: Context, a: Anime, epId: String, epIndex: String, current: Double, duration: Double) {
         val list = read(c, "history").filterNot { it.optString("anime_id") == a.id && it.optString("episode_index") == epIndex }.toMutableList()
         list += JSONObject().put("anime_id", a.id).put("anime_slug", id.nefusoft.anime.NativeBridge.slug(a.title))
-            .put("anime_title", a.title).put("anime_image", a.poster).put("episode_index", epIndex).put("episode_id", epId)
+            .put("anime_title", a.title).put("anime_image", a.poster).put("anime_cover", a.cover).put("episode_index", epIndex).put("episode_id", epId)
             .put("current_time", current).put("duration", duration).put("updated_at", java.time.Instant.now().toString())
         write(c, "history", list)
     }

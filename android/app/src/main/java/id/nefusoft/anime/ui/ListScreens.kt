@@ -17,6 +17,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -102,24 +103,52 @@ fun FavoritesScreen(ctx: Context, open: (String) -> Unit) {
     }
 }
 
+private fun clock(sec: Double): String {
+    val t = sec.toLong().coerceAtLeast(0); val h = t / 3600; val m = (t % 3600) / 60; val ss = t % 60
+    return if (h > 0) "%d:%02d:%02d".format(h, m, ss) else "%02d:%02d".format(m, ss)
+}
+
 @Composable
 fun HistoryScreen(ctx: Context, open: (String, String) -> Unit) {
-    var items by remember { mutableStateOf(Store.history(ctx).distinctBy { it.optString("anime_id") }) }
+    fun load(): List<Pair<String, List<org.json.JSONObject>>> =
+        Store.history().groupBy { it.optString("anime_id") }.map { (id, eps) -> id to eps }  // anime terbaru dulu
+    var groups by remember { mutableStateOf(load()) }
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         SectionTitle("Riwayat Nonton", "Lanjutkan anime yang sedang kamu tonton")
-        if (items.isEmpty()) Empty("Belum ada riwayat tontonan") else LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            items(items) { h ->
-                val dur = h.optDouble("duration", 0.0); val cur = h.optDouble("current_time", 0.0)
-                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(CardBg)
-                    .clickable { open(h.optString("anime_id"), h.optString("episode_id")) }.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    AsyncImage(h.optString("anime_image"), null, Modifier.width(64.dp).aspectRatio(2f / 3f).clip(RoundedCornerShape(8.dp)), contentScale = ContentScale.Crop)
-                    Column(Modifier.weight(1f).padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(h.optString("anime_title"), fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        Text("Episode ${h.optString("episode_index")}", color = Gold, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                        if (dur > 0) LinearProgressIndicator({ (cur / dur).toFloat().coerceIn(0f, 1f) }, Modifier.fillMaxWidth(), color = Gold)
+        Spacer(Modifier.height(8.dp))
+        if (groups.isEmpty()) Empty("Belum ada riwayat tontonan") else LazyColumn(verticalArrangement = Arrangement.spacedBy(14.dp), contentPadding = PaddingValues(bottom = 12.dp)) {
+            items(groups, key = { it.first }) { (animeId, eps) ->
+                val first = eps.first()
+                val sorted = eps.sortedBy { it.optString("episode_index").toDoubleOrNull() ?: 0.0 }
+                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(CardBg).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        AsyncImage(first.optString("anime_image"), null, Modifier.width(56.dp).aspectRatio(2f / 3f).clip(RoundedCornerShape(8.dp)), contentScale = ContentScale.Crop)
+                        Column(Modifier.weight(1f).padding(horizontal = 14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(first.optString("anime_title"), fontWeight = FontWeight.Black, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text("${eps.size} EPISODE DITONTON", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0x99FFFFFF), letterSpacing = 1.sp)
+                        }
+                        IconButton({ Store.removeAnimeHistory(ctx, animeId); groups = load() }) { Icon(Icons.Default.Delete, "Hapus", tint = Color(0x99FFFFFF)) }
                     }
-                    IconButton({ Store.removeAnimeHistory(ctx, h.optString("anime_id")); items = Store.history(ctx).distinctBy { it.optString("anime_id") } }) {
-                        Icon(Icons.Default.Delete, "Hapus Anime", tint = Color70) }
+                    androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        items(sorted, key = { it.optString("episode_index") }) { h ->
+                            val dur = h.optDouble("duration", 0.0); val cur = h.optDouble("current_time", 0.0)
+                            val pct = if (dur > 0) (cur / dur).coerceIn(0.0, 1.0) else 0.0
+                            Column(Modifier.width(230.dp).clip(RoundedCornerShape(14.dp)).background(Bg)
+                                .clickable { open(animeId, h.optString("episode_id")) }.padding(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(10.dp)).background(CardBg)) {
+                                    AsyncImage(h.optString("anime_cover").ifEmpty { h.optString("anime_image") }, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, alpha = .75f)
+                                    Text("EPS ${h.optString("episode_index")}", Modifier.align(Alignment.BottomStart).padding(8.dp).clip(RoundedCornerShape(6.dp)).background(Gold).padding(horizontal = 8.dp, vertical = 3.dp),
+                                        color = Color.Black, fontSize = 10.sp, fontWeight = FontWeight.Black)
+                                    Text(clock(cur), Modifier.align(Alignment.BottomEnd).padding(8.dp), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Black)
+                                }
+                                Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                                    Text("Durasi: ${clock(dur)}", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0x99FFFFFF))
+                                    Text("${(pct * 100).toInt()}%", fontSize = 11.sp, fontWeight = FontWeight.Black, color = Gold)
+                                }
+                                LinearProgressIndicator({ pct.toFloat() }, Modifier.fillMaxWidth().padding(horizontal = 4.dp).height(4.dp).clip(RoundedCornerShape(2.dp)), color = Gold, trackColor = Color(0x1AFFFFFF))
+                            }
+                        }
+                    }
                 }
             }
         }

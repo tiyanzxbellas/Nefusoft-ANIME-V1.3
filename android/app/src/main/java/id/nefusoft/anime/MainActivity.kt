@@ -73,7 +73,7 @@ fun App(activity: ComponentActivity) {
             composable("history") { HistoryScreen(activity) { id, ep -> nav.navigate("anime/$id?ep=${Uri.encode(ep)}") } }
             composable("settings") { SettingsScreen(activity) }
             composable("downloads") { DownloadsScreen { id -> nav.navigate("offline/${Uri.encode(id)}") } }
-            composable("offline/{id}") { OfflinePlayerScreen(it.arguments!!.getString("id")!!) }
+            composable("offline/{id}") { OfflinePlayerScreen(activity, it.arguments!!.getString("id")!!) }
             composable("manga") { MangaHomeScreen { nav.navigate("manga/detail/${Uri.encode(it)}") } }
             composable("manga/detail/{slug}") {
                 val slug = it.arguments!!.getString("slug")!!

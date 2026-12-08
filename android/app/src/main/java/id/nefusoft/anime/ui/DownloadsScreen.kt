@@ -1,6 +1,17 @@
 package id.nefusoft.anime.ui
 
+import android.app.Activity
 import android.app.DownloadManager
+import android.content.Context
+import android.content.pm.ActivityInfo
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.border
+import androidx.compose.ui.text.style.TextAlign
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import id.nefusoft.anime.data.Anime
+import id.nefusoft.anime.data.Server
+import id.nefusoft.anime.data.Store
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.BorderStroke
@@ -94,17 +105,106 @@ fun DownloadsScreen(play: (String) -> Unit) {
 }
 
 @Composable
-fun OfflinePlayerScreen(id: String) {
+fun OfflinePlayerScreen(activity: Activity, id: String) {
     val ctx = LocalContext.current
-    val item = remember(id) { Downloads.get(ctx, id) }
-    if (item == null || !File(item.file).exists()) { Empty("File unduhan tidak ditemukan"); return }
-    val player = remember { ExoPlayer.Builder(ctx).build().apply { setMediaItem(MediaItem.fromUri(Uri.fromFile(File(item.file)))); prepare(); playWhenReady = true } }
-    DisposableEffect(Unit) { onDispose { player.release() } }
-    Column(Modifier.fillMaxSize().background(Bg)) {
-        AndroidView({ PlayerView(it).apply { this.player = player; useController = true } }, Modifier.fillMaxWidth().aspectRatio(16f / 9f))
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(item.title, fontSize = 18.sp, fontWeight = FontWeight.Black)
-            Text("Episode ${item.ep} • ${item.quality} • Offline", color = Gold, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+    val prefs = remember { ctx.getSharedPreferences("nefusoft_app", Context.MODE_PRIVATE) }
+    var curId by remember { mutableStateOf(id) }
+    var fullscreen by remember { mutableStateOf(false) }
+    var autoNext by remember { mutableStateOf(prefs.getBoolean("autonext", false)) }
+    var toast by remember { mutableStateOf("") }
+    val first = remember(id) { Downloads.get(ctx, id) }
+    if (first == null || !File(first.file).exists()) { Empty("File unduhan tidak ditemukan"); return }
+    // episode yang sudah diunduh untuk anime yang sama (urut nomor episode)
+    val siblings = remember(id) {
+        Downloads.list(ctx).filter { it.animeId == first.animeId && it.status == Downloads.DONE && File(it.file).exists() }
+            .sortedBy { it.ep.toDoubleOrNull() ?: 0.0 }
+    }
+    val item = siblings.firstOrNull { it.id == curId } ?: first
+    val pos = siblings.indexOfFirst { it.id == item.id }
+    val hasPrev = pos > 0; val hasNext = pos in 0 until siblings.size - 1
+    fun goPrev() { siblings.getOrNull(pos - 1)?.let { curId = it.id } }
+    fun goNext() { siblings.getOrNull(pos + 1)?.let { curId = it.id } }
+    val anime = remember(item.animeId) { Anime(item.animeId, item.title, item.poster, item.poster, "", "") }
+    val srv = remember(item.id) { Server(Uri.fromFile(File(item.file)).toString(), item.quality, "direct") }
+    val startAt = remember(item.id) {
+        Store.historyFor(ctx, item.animeId)?.takeIf { it.optString("episode_index") == item.ep }?.optDouble("current_time", 0.0)?.let { (it * 1000).toLong() } ?: 0L
+    }
+
+    LaunchedEffect(toast) { if (toast.isNotEmpty()) { delay(3000); toast = "" } }
+    LaunchedEffect(fullscreen) {
+        activity.requestedOrientation = if (fullscreen) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE else ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        val c = WindowCompat.getInsetsController(activity.window, activity.window.decorView)
+        if (fullscreen) c.hide(WindowInsetsCompat.Type.systemBars()) else c.show(WindowInsetsCompat.Type.systemBars())
+    }
+    DisposableEffect(Unit) { onDispose {
+        activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        WindowCompat.getInsetsController(activity.window, activity.window.decorView).show(WindowInsetsCompat.Type.systemBars())
+    } }
+    BackHandler(fullscreen) { fullscreen = false }
+
+    Box(Modifier.fillMaxSize().background(Bg)) {
+        Column(Modifier.fillMaxSize()) {
+            VideoPlayer(
+                server = srv, servers = listOf(srv), onSelect = {}, startAt = startAt, fullscreen = fullscreen,
+                onFullscreen = { fullscreen = !fullscreen }, title = item.title, typeBadge = "OFFLINE", epKey = item.id,
+                onProgress = { cur, dur -> Store.saveHistory(ctx, anime, item.epId.ifEmpty { item.id }, item.ep, cur, dur) },
+                onEnded = { if (autoNext) goNext() }, onToast = { toast = it },
+                modifier = if (fullscreen) Modifier.fillMaxSize() else Modifier.fillMaxWidth().aspectRatio(16f / 9f),
+            )
+            if (!fullscreen) LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                item {
+                    Text(item.title, fontSize = 18.sp, fontWeight = FontWeight.Black)
+                    Text("Episode ${item.ep} • ${item.quality} • Offline", color = Gold, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                }
+                item {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        OutlinedButton({ goPrev() }, Modifier.weight(1f).height(56.dp), enabled = hasPrev, shape = RoundedCornerShape(12.dp),
+                            border = BorderStroke(1.dp, Color.White.copy(alpha = if (hasPrev) .2f else .08f)),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White, disabledContentColor = Color.White.copy(alpha = .3f))) {
+                            Icon(Icons.Default.ChevronLeft, null); Text("Episode Sebelumnya", fontSize = 12.sp, fontWeight = FontWeight.Black, textAlign = TextAlign.Center, lineHeight = 14.sp)
+                        }
+                        OutlinedButton({ goNext() }, Modifier.weight(1f).height(56.dp), enabled = hasNext, shape = RoundedCornerShape(12.dp),
+                            border = BorderStroke(1.dp, Gold.copy(alpha = if (hasNext) .4f else .15f)),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = Gold, disabledContentColor = Gold.copy(alpha = .3f))) {
+                            Text("Episode Selanjutnya", fontSize = 12.sp, fontWeight = FontWeight.Black, textAlign = TextAlign.Center, lineHeight = 14.sp); Icon(Icons.Default.ChevronRight, null)
+                        }
+                    }
+                }
+                item {
+                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                        .border(1.dp, if (autoNext) Gold.copy(alpha = .4f) else Color.White.copy(alpha = .2f), RoundedCornerShape(12.dp))
+                        .clickable { autoNext = !autoNext; prefs.edit().putBoolean("autonext", autoNext).apply() }.padding(vertical = 14.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Icon(Icons.Default.FastForward, null, tint = if (autoNext) Gold else Color.White.copy(alpha = .6f))
+                            Text("AUTONEXT ${if (autoNext) "ON" else "OFF"}", fontSize = 15.sp, fontWeight = FontWeight.Black, color = if (autoNext) Gold else Color.White.copy(alpha = .6f))
+                        }
+                        Text("hidupkan untuk memutar otomatis episode selanjutnya", fontSize = 10.sp, fontWeight = FontWeight.Bold,
+                            color = if (autoNext) Gold.copy(alpha = .7f) else Color.White.copy(alpha = .4f))
+                    }
+                }
+                item {
+                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(CardBg).padding(16.dp)) {
+                        Text("EPISODE TERUNDUH", fontSize = 14.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
+                        Spacer(Modifier.height(12.dp))
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            siblings.chunked(6).forEach { row ->
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    row.forEach { d ->
+                                        val on = d.id == item.id
+                                        Box(Modifier.weight(1f).aspectRatio(1f).clip(RoundedCornerShape(4.dp)).background(if (on) Gold else Bg).clickable { curId = d.id }, Alignment.Center) {
+                                            Text(d.ep, fontWeight = FontWeight.Black, fontSize = 12.sp, color = if (on) Color.Black else Color.White.copy(alpha = .6f))
+                                        }
+                                    }
+                                    repeat(6 - row.size) { Spacer(Modifier.weight(1f)) }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
+        if (toast.isNotEmpty()) Text(toast, Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 56.dp).clip(RoundedCornerShape(50)).background(Gold).padding(horizontal = 24.dp, vertical = 12.dp),
+            color = Color.Black, fontWeight = FontWeight.Black, fontSize = 12.sp)
     }
 }

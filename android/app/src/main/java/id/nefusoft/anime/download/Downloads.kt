@@ -10,7 +10,7 @@ import org.json.JSONObject
 import java.io.File
 
 data class DownloadItem(
-    val id: String, val animeId: String, val title: String, val ep: String, val quality: String, val poster: String,
+    val id: String, val animeId: String, val epId: String, val title: String, val ep: String, val quality: String, val poster: String,
     val url: String, val file: String, val status: String, val bytes: Long, val total: Long, val createdAt: Long,
 )
 
@@ -19,10 +19,10 @@ object Downloads {
     const val DOWNLOADING = "downloading"; const val DONE = "done"; const val FAILED = "failed"
     private fun sp(c: Context) = c.getSharedPreferences("nefusoft_downloads", Context.MODE_PRIVATE)
 
-    private fun toJson(i: DownloadItem) = JSONObject().put("id", i.id).put("animeId", i.animeId).put("title", i.title).put("ep", i.ep)
+    private fun toJson(i: DownloadItem) = JSONObject().put("id", i.id).put("animeId", i.animeId).put("epId", i.epId).put("title", i.title).put("ep", i.ep)
         .put("quality", i.quality).put("poster", i.poster).put("url", i.url).put("file", i.file).put("status", i.status)
         .put("bytes", i.bytes).put("total", i.total).put("createdAt", i.createdAt)
-    private fun fromJson(o: JSONObject) = DownloadItem(o.optString("id"), o.optString("animeId"), o.optString("title"), o.optString("ep"),
+    private fun fromJson(o: JSONObject) = DownloadItem(o.optString("id"), o.optString("animeId"), o.optString("epId"), o.optString("title"), o.optString("ep"),
         o.optString("quality"), o.optString("poster"), o.optString("url"), o.optString("file"), o.optString("status"),
         o.optLong("bytes"), o.optLong("total", -1), o.optLong("createdAt"))
 
@@ -40,13 +40,13 @@ object Downloads {
     fun dir(c: Context) = File(c.filesDir, "downloads").apply { mkdirs() }
 
     /** Return pesan untuk ditampilkan ke pengguna. */
-    fun enqueue(c: Context, a: Anime, epNum: String, s: Server): String {
+    fun enqueue(c: Context, a: Anime, epId: String, epNum: String, s: Server): String {
         if (!(s.type == "direct" && !s.link.contains("embed=true"))) return "Server embed tidak bisa diunduh ke aplikasi. Pilih resolusi lain."
         val id = "${a.id}_${epNum}_${s.quality}".replace(Regex("[^A-Za-z0-9_.-]"), "_")
         val existing = get(c, id)
         if (existing?.status == DONE && File(existing.file).exists()) return "Sudah ada di Unduhan aplikasi"
         if (existing?.status == DOWNLOADING) return "Sedang diunduh…"
-        val item = DownloadItem(id, a.id, a.title, epNum, s.quality, a.poster, s.link, File(dir(c), "$id.mp4").absolutePath,
+        val item = DownloadItem(id, a.id, epId, a.title, epNum, s.quality, a.poster, s.link, File(dir(c), "$id.mp4").absolutePath,
             DOWNLOADING, existing?.bytes ?: 0L, existing?.total ?: -1L, System.currentTimeMillis())
         save(c, item)
         start(c, id)

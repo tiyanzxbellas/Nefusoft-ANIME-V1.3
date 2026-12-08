@@ -18,6 +18,15 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -239,7 +248,7 @@ fun WatchScreen(animeId: String, startEp: String?, activity: Activity, open: (St
                         servers.forEach { s ->
                             Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Text(s.quality.ifEmpty { s.type }.uppercase(), fontSize = 12.sp, fontWeight = FontWeight.Black, color = Gold, modifier = Modifier.width(54.dp))
-                                Button({ toast = Downloads.enqueue(ctx, a, epNum, s) }, Modifier.weight(1f), shape = RoundedCornerShape(8.dp), contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp),
+                                Button({ toast = Downloads.enqueue(ctx, a, epId ?: "", epNum, s) }, Modifier.weight(1f), shape = RoundedCornerShape(8.dp), contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp),
                                     colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)) {
                                     Icon(Icons.Default.PhoneAndroid, null, Modifier.size(14.dp)); Spacer(Modifier.width(4.dp)); Text("Di Aplikasi", fontSize = 11.sp, fontWeight = FontWeight.Black, maxLines = 1)
                                 }
@@ -279,8 +288,31 @@ fun WatchScreen(animeId: String, startEp: String?, activity: Activity, open: (St
     Spacer(Modifier.height(8.dp)); Box(Modifier.fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = .05f)))
 }
 
+/** Seekbar tipis (garis 3dp + titik kecil), mirip web. */
 @Composable
-private fun VideoPlayer(
+fun ThinSeekBar(progress: Float, onChange: (Float) -> Unit, onFinish: (Float) -> Unit, modifier: Modifier = Modifier) {
+    var width by remember { mutableFloatStateOf(1f) }
+    val change by rememberUpdatedState(onChange)
+    val finish by rememberUpdatedState(onFinish)
+    val p = progress.coerceIn(0f, 1f)
+    Box(modifier.fillMaxWidth().height(28.dp).onSizeChanged { width = it.width.toFloat().coerceAtLeast(1f) }
+        .pointerInput(Unit) { detectTapGestures { o -> val f = (o.x / width).coerceIn(0f, 1f); change(f); finish(f) } }
+        .pointerInput(Unit) {
+            var last = 0f
+            detectHorizontalDragGestures(
+                onDragStart = { o -> last = (o.x / width).coerceIn(0f, 1f); change(last) },
+                onDragEnd = { finish(last) }, onDragCancel = { finish(last) },
+            ) { c, _ -> last = (c.position.x / width).coerceIn(0f, 1f); change(last) }
+        }) {
+        Box(Modifier.align(Alignment.Center).fillMaxWidth().height(3.dp).clip(CircleShape).background(Color.White.copy(alpha = .3f)))
+        Box(Modifier.align(Alignment.CenterStart).fillMaxWidth(p).height(3.dp).clip(CircleShape).background(Gold))
+        Box(Modifier.align(Alignment.CenterStart).offset { IntOffset((width * p).toInt() - 6.dp.roundToPx(), 0) }.size(12.dp).clip(CircleShape).background(Gold))
+    }
+}
+
+/** Player kustom dipakai streaming DAN hasil unduhan (fitur sama persis). */
+@Composable
+fun VideoPlayer(
     server: Server?, servers: List<Server>, onSelect: (Server) -> Unit, startAt: Long, fullscreen: Boolean,
     onFullscreen: () -> Unit, title: String, typeBadge: String, epKey: String,
     onProgress: (Double, Double) -> Unit, onEnded: () -> Unit, onToast: (String) -> Unit, modifier: Modifier,
@@ -291,7 +323,7 @@ private fun VideoPlayer(
     val endedCb by rememberUpdatedState(onEnded)
     val progressCb by rememberUpdatedState(onProgress)
     var playing by remember { mutableStateOf(false) }
-    var buffering by remember { mutableStateOf(true) }
+    var buffering by remember { mutableStateOf(false) }
     var pos by remember { mutableLongStateOf(0L) }
     var dur by remember { mutableLongStateOf(0L) }
     var seeking by remember { mutableStateOf<Float?>(null) }
@@ -299,29 +331,52 @@ private fun VideoPlayer(
     var speed by remember { mutableFloatStateOf(1f) }
     var speedMenu by remember { mutableStateOf(false) }
     var qualityMenu by remember { mutableStateOf(false) }
-    var skipIntro by remember(epKey) { mutableStateOf(true) } // 'intro' <-> 'outro' bergantian, reset tiap ganti episode
+    var skipIntro by remember(epKey) { mutableStateOf(true) } // intro <-> outro bergantian, reset tiap ganti episode
+    val userStarted = remember { mutableStateOf(false) }     // video TIDAK putar otomatis sebelum user menekan play
+    val loadedKey = remember { mutableStateOf("") }          // episode yang sedang dimuat di player (cegah simpan ke episode salah)
+    val epKeyState by rememberUpdatedState(epKey)
+
+    fun saveNow() {
+        val d = player.duration
+        if (userStarted.value && loadedKey.value == epKeyState && loadedKey.value.isNotEmpty() && d > 0)
+            progressCb(player.currentPosition / 1000.0, d / 1000.0)
+    }
 
     DisposableEffect(player) {
         val l = object : Player.Listener {
-            override fun onPlaybackStateChanged(state: Int) { buffering = state == Player.STATE_BUFFERING; if (state == Player.STATE_ENDED) endedCb() }
-            override fun onIsPlayingChanged(isPlaying: Boolean) { playing = isPlaying }
+            override fun onPlaybackStateChanged(state: Int) {
+                buffering = state == Player.STATE_BUFFERING
+                if (state == Player.STATE_ENDED) { saveNow(); endedCb() }
+            }
+            override fun onIsPlayingChanged(isPlaying: Boolean) { playing = isPlaying; if (isPlaying) userStarted.value = true }
         }
         player.addListener(l)
-        onDispose { player.removeListener(l); player.release() }
+        onDispose { saveNow(); player.removeListener(l); player.release() } // simpan posisi terakhir saat keluar halaman
+    }
+    // simpan juga saat aplikasi masuk background / layar mati / app ditutup
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    DisposableEffect(lifecycle) {
+        val o = LifecycleEventObserver { _, e -> if (e == Lifecycle.Event.ON_PAUSE || e == Lifecycle.Event.ON_STOP) saveNow() }
+        lifecycle.addObserver(o); onDispose { lifecycle.removeObserver(o) }
     }
     LaunchedEffect(server, startAt) {
         if (server != null && server.isDirect()) {
+            // ganti kualitas di episode yang sama -> lanjut dari posisi sekarang (bukan ulang dari awal)
+            val resume = if (loadedKey.value == epKey && player.currentPosition > 0) player.currentPosition else startAt
+            val wasPlaying = loadedKey.value == epKey && player.playWhenReady
             player.setMediaItem(MediaItem.fromUri(server.link)); player.prepare()
-            if (startAt > 5000) player.seekTo(startAt)
-            player.setPlaybackSpeed(speed); player.playWhenReady = true
-        } else player.stop()
+            if (resume > 5000) player.seekTo(resume)
+            player.setPlaybackSpeed(speed)
+            loadedKey.value = epKey
+            player.playWhenReady = wasPlaying || userStarted.value
+        } else { player.stop(); loadedKey.value = "" }
     }
     LaunchedEffect(player) {
         var tick = 0
         while (true) {
             delay(1000)
             pos = player.currentPosition; dur = player.duration.coerceAtLeast(0)
-            if (player.isPlaying && ++tick % 5 == 0) progressCb(pos / 1000.0, dur / 1000.0)
+            if (++tick % 3 == 0) saveNow() // simpan tiap 3 detik (portrait, landscape, layar penuh)
         }
     }
     LaunchedEffect(showControls, playing) { if (showControls && playing) { delay(3000); showControls = false } }
@@ -335,7 +390,6 @@ private fun VideoPlayer(
             OutlinedButton({ openUrl(ctx, server.link) }, Modifier.padding(top = 8.dp)) { Text("Buka di browser") }
         }
         if (showControls) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = .35f))) {
-            // judul + badge di atas (seperti web)
             Row(Modifier.align(Alignment.TopStart).padding(12.dp).fillMaxWidth(.85f), verticalAlignment = Alignment.CenterVertically) {
                 if (typeBadge.isNotEmpty()) Text(typeBadge.uppercase(), fontSize = 10.sp, fontWeight = FontWeight.Black, color = Color.Black,
                     modifier = Modifier.clip(RoundedCornerShape(2.dp)).background(Gold).padding(horizontal = 8.dp, vertical = 3.dp))
@@ -344,11 +398,10 @@ private fun VideoPlayer(
             }
             Row(Modifier.align(Alignment.Center), horizontalArrangement = Arrangement.spacedBy(24.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton({ player.seekTo((player.currentPosition - 10_000).coerceAtLeast(0)) }) { Icon(Icons.Default.Replay10, "-10 detik", tint = Color.White, modifier = Modifier.size(36.dp)) }
-                IconButton({ if (player.isPlaying) player.pause() else player.play() }, Modifier.size(56.dp)) {
+                IconButton({ if (player.isPlaying) player.pause() else { userStarted.value = true; player.play() } }, Modifier.size(56.dp)) {
                     Icon(if (playing) Icons.Default.Pause else Icons.Default.PlayArrow, "Play/Pause", tint = Gold, modifier = Modifier.size(48.dp)) }
                 IconButton({ player.seekTo(player.currentPosition + 10_000) }) { Icon(Icons.Default.Forward10, "+10 detik", tint = Color.White, modifier = Modifier.size(36.dp)) }
             }
-            // Lompat Intro / Outro: hanya saat landscape / layar penuh, sama seperti web
             if (landscape || fullscreen) Row(
                 Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 78.dp).clip(RoundedCornerShape(50)).background(Color.Black.copy(alpha = .6f))
                     .border(1.dp, Gold.copy(alpha = .3f), RoundedCornerShape(50))
@@ -363,10 +416,10 @@ private fun VideoPlayer(
                 Icon(Icons.Default.FastForward, null, tint = Gold, modifier = Modifier.size(14.dp)); Spacer(Modifier.width(6.dp))
                 Text(if (skipIntro) "Lompat Intro" else "Lompat Outro", fontSize = 11.sp, fontWeight = FontWeight.Black, color = Gold)
             }
-            Column(Modifier.align(Alignment.BottomCenter).padding(horizontal = 8.dp)) {
-                Slider(seeking ?: if (dur > 0) pos.toFloat() / dur else 0f, { seeking = it; pos = (it * dur).toLong() },
-                    onValueChangeFinished = { seeking?.let { player.seekTo((it * dur).toLong()) }; seeking = null },
-                    colors = SliderDefaults.colors(thumbColor = Gold, activeTrackColor = Gold))
+            Column(Modifier.align(Alignment.BottomCenter).padding(horizontal = 12.dp)) {
+                ThinSeekBar(seeking ?: if (dur > 0) pos.toFloat() / dur else 0f,
+                    onChange = { seeking = it; pos = (it * dur).toLong() },
+                    onFinish = { player.seekTo((it * dur).toLong()); seeking = null })
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("${fmt(pos)} / ${fmt(dur)}", fontSize = 11.sp, color = Color.White)
                     Spacer(Modifier.weight(1f))
