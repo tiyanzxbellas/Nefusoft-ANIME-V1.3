@@ -5,6 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import android.widget.Toast
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -63,20 +64,51 @@ fun BackupSection(activity: ComponentActivity) {
 
 @Composable
 fun NotificationSettings(ctx: Context) {
+    val scope = rememberCoroutineScope()
+    var checking by remember { mutableStateOf(false) }
+    var tick by remember { mutableIntStateOf(0) }
+    val dim = androidx.compose.ui.graphics.Color.White.copy(alpha = .5f)
+    val notifOn = androidx.core.app.NotificationManagerCompat.from(ctx).areNotificationsEnabled()
+    fun go(i: android.content.Intent) = runCatching { ctx.startActivity(i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
     Column(Modifier.fillMaxWidth().padding(top = 24.dp)) {
         Text("Notifikasi pembaruan", fontWeight = FontWeight.Black, fontSize = 16.sp)
-        listOf(NotifPrefs.ANIME to "Anime (episode baru)", NotifPrefs.MANGA to "Manga (chapter baru)", NotifPrefs.DONGHUA to "Donghua (episode baru)")
+        Text("Dapat notifikasi saat ada episode/chapter baru dari jadwal & API anime, manga, dan donghua.", fontSize = 11.sp, color = dim)
+        if (!notifOn) {
+            Text("⚠ Izin notifikasi MATI — notifikasi tidak akan muncul.", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 8.dp))
+            Button({ go(android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, ctx.packageName)) },
+                colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = androidx.compose.ui.graphics.Color.Black)) { Text("Aktifkan notifikasi", fontWeight = FontWeight.Black) }
+        }
+        listOf(NotifPrefs.ANIME to "Anime (episode & judul baru)", NotifPrefs.MANGA to "Manga (chapter baru)", NotifPrefs.DONGHUA to "Donghua (episode baru)")
             .forEach { (cat, label) ->
                 var on by remember { mutableStateOf(NotifPrefs.enabled(ctx, cat)) }
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(label, fontSize = 13.sp)
-                    Switch(on, { on = it; NotifPrefs.setEnabled(ctx, cat, it) })
+                Column(Modifier.padding(top = 8.dp)) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text(label, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                        Switch(on, { on = it; NotifPrefs.setEnabled(ctx, cat, it) })
+                    }
+                    key(tick) { Text(NotifPrefs.status(ctx, cat), fontSize = 10.sp, color = dim) }
                 }
             }
+        val last = NotifPrefs.lastCheck(ctx)
+        key(tick) { Text("Terakhir dicek: " + if (last == 0L) "belum pernah" else java.text.SimpleDateFormat("dd MMM HH:mm:ss", java.util.Locale("id")).format(java.util.Date(last)),
+            fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Gold, modifier = Modifier.padding(top = 10.dp)) }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
-            OutlinedButton({ UpdateWorker.runNow(ctx) }) { Text("Cek sekarang") }
+            OutlinedButton({
+                scope.launch {
+                    checking = true
+                    val ups = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { UpdateChecker.check(ctx) }
+                    Notifier.show(ctx, ups); checking = false; tick++
+                    Toast.makeText(ctx, if (ups.isEmpty()) "Selesai: belum ada pembaruan baru" else "${ups.size} pembaruan baru!", Toast.LENGTH_LONG).show()
+                }
+            }, enabled = !checking) { Text(if (checking) "Memeriksa…" else "Cek sekarang") }
             OutlinedButton({ Notifier.show(ctx, listOf(Update(NotifPrefs.ANIME, "Tes notifikasi", "Notifikasi NefuSoft berfungsi"))) }) { Text("Tes notifikasi") }
         }
-        Text("Dicek otomatis tiap ±15 menit di latar belakang.", fontSize = 10.sp, modifier = Modifier.padding(top = 4.dp))
+        OutlinedButton({
+            val pm = ctx.getSystemService(android.os.PowerManager::class.java)
+            if (pm.isIgnoringBatteryOptimizations(ctx.packageName)) Toast.makeText(ctx, "Sudah diizinkan berjalan di latar belakang", Toast.LENGTH_SHORT).show()
+            else go(android.content.Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, android.net.Uri.parse("package:${ctx.packageName}")))
+        }, Modifier.padding(top = 8.dp)) { Text("Izinkan jalan di latar belakang") }
+        Text("Dicek otomatis tiap ±15 menit (minimum Android) dan setiap aplikasi dibuka. Pengecekan pertama hanya menyimpan data awal. Di HP Xiaomi/Oppo/Vivo/Samsung, izinkan aplikasi jalan di latar belakang agar tidak tertunda.",
+            fontSize = 10.sp, color = dim, modifier = Modifier.padding(top = 6.dp))
     }
 }

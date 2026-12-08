@@ -43,6 +43,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         Notifier.createChannels(this)
         UpdateWorker.schedule(this)
+        if (System.currentTimeMillis() - id.nefusoft.anime.notify.NotifPrefs.lastCheck(this) > 10 * 60 * 1000) UpdateWorker.runNow(this)
         if (Build.VERSION.SDK_INT >= 33) {
             registerForActivityResult(ActivityResultContracts.RequestPermission()) { }.launch(Manifest.permission.POST_NOTIFICATIONS)
         }

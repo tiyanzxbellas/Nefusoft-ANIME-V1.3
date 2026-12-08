@@ -11,6 +11,11 @@ object NotifPrefs {
     fun enabled(c: Context, cat: String) = p(c).getBoolean("on_$cat", true)
     fun setEnabled(c: Context, cat: String, v: Boolean) = p(c).edit().putBoolean("on_$cat", v).apply()
 
+    fun setStatus(c: Context, cat: String, text: String) = p(c).edit().putString("status_$cat", text).apply()
+    fun status(c: Context, cat: String): String = p(c).getString("status_$cat", "Belum pernah dicek") ?: ""
+    fun lastCheck(c: Context): Long = p(c).getLong("last_check", 0L)
+    fun setLastCheck(c: Context) = p(c).edit().putLong("last_check", System.currentTimeMillis()).apply()
+
     fun seen(c: Context, cat: String): Set<String> = p(c).getStringSet("seen_$cat", emptySet()) ?: emptySet()
     fun saveSeen(c: Context, cat: String, keys: Set<String>) =
         p(c).edit().putStringSet("seen_$cat", keys.toList().takeLast(2000).toSet()).apply()
