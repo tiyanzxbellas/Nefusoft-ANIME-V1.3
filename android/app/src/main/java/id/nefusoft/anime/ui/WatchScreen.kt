@@ -50,6 +50,7 @@ import androidx.media3.ui.PlayerView
 import coil.compose.AsyncImage
 import id.nefusoft.anime.NativeBridge
 import id.nefusoft.anime.data.*
+import id.nefusoft.anime.download.Downloads
 import kotlinx.coroutines.delay
 
 private fun Server.isDirect() = type == "direct" && !link.contains("embed=true")
@@ -77,7 +78,7 @@ private fun downloadEpisode(ctx: Context, s: Server, title: String, epNum: Strin
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun WatchScreen(animeId: String, startEp: String?, activity: Activity, open: (String) -> Unit) {
+fun WatchScreen(animeId: String, startEp: String?, activity: Activity, open: (String) -> Unit, openDownloads: () -> Unit) {
     val ctx = LocalContext.current
     val prefs = remember { ctx.getSharedPreferences("nefusoft_app", Context.MODE_PRIVATE) }
     var detail by remember { mutableStateOf<Detail?>(null) }
@@ -230,24 +231,29 @@ fun WatchScreen(animeId: String, startEp: String?, activity: Activity, open: (St
                         }
                     }
                 }
-                // Download
+                // Download: 2 pilihan -> di aplikasi (offline) / simpan di perangkat
                 if (servers.isNotEmpty()) item {
                     Card16 {
                         Text("DOWNLOAD EPISODE $epNum", fontSize = 12.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
-                        Text("PILIH RESOLUSI VIDEO", fontSize = 9.sp, fontWeight = FontWeight.Bold, color = Color.White.copy(alpha = .5f), letterSpacing = 1.sp, modifier = Modifier.padding(top = 2.dp, bottom = 12.dp))
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            servers.forEach { s ->
-                                Row(Modifier.clip(RoundedCornerShape(2.dp)).background(Bg).border(1.dp, Color.White.copy(alpha = .1f), RoundedCornerShape(2.dp))
-                                    .clickable { downloadEpisode(ctx, s, a.title, epNum) { toast = it } }.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(Icons.Default.Download, null, tint = Color.White, modifier = Modifier.size(14.dp)); Spacer(Modifier.width(6.dp))
-                                    Text(s.quality.ifEmpty { s.type }, fontSize = 11.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
+                        Text("PILIH RESOLUSI & TUJUAN SIMPAN", fontSize = 9.sp, fontWeight = FontWeight.Bold, color = Color.White.copy(alpha = .5f), letterSpacing = 1.sp, modifier = Modifier.padding(top = 2.dp, bottom = 12.dp))
+                        servers.forEach { s ->
+                            Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text(s.quality.ifEmpty { s.type }.uppercase(), fontSize = 12.sp, fontWeight = FontWeight.Black, color = Gold, modifier = Modifier.width(54.dp))
+                                Button({ toast = Downloads.enqueue(ctx, a, epNum, s) }, Modifier.weight(1f), shape = RoundedCornerShape(8.dp), contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp),
+                                    colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)) {
+                                    Icon(Icons.Default.PhoneAndroid, null, Modifier.size(14.dp)); Spacer(Modifier.width(4.dp)); Text("Di Aplikasi", fontSize = 11.sp, fontWeight = FontWeight.Black, maxLines = 1)
+                                }
+                                OutlinedButton({ downloadEpisode(ctx, s, a.title, epNum) { toast = it } }, Modifier.weight(1f), shape = RoundedCornerShape(8.dp), contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp),
+                                    border = BorderStroke(1.dp, Gold.copy(alpha = .5f)), colors = ButtonDefaults.outlinedButtonColors(contentColor = Gold)) {
+                                    Icon(Icons.Default.SaveAlt, null, Modifier.size(14.dp)); Spacer(Modifier.width(4.dp)); Text("Simpan di HP", fontSize = 11.sp, fontWeight = FontWeight.Black, maxLines = 1)
                                 }
                             }
                         }
-                        OutlinedButton({ runCatching { ctx.startActivity(Intent(DownloadManager.ACTION_VIEW_DOWNLOADS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } },
-                            Modifier.padding(top = 14.dp).fillMaxWidth(), shape = RoundedCornerShape(8.dp), border = BorderStroke(1.dp, Gold.copy(alpha = .4f)),
+                        Text("Di Aplikasi: tidak tersimpan di galeri/perangkat, bisa ditonton offline dari menu Unduhan. Simpan di HP: masuk folder Download perangkat.",
+                            fontSize = 10.sp, color = Color.White.copy(alpha = .45f), lineHeight = 14.sp, modifier = Modifier.padding(top = 4.dp))
+                        OutlinedButton(openDownloads, Modifier.padding(top = 12.dp).fillMaxWidth(), shape = RoundedCornerShape(8.dp), border = BorderStroke(1.dp, Gold.copy(alpha = .4f)),
                             colors = ButtonDefaults.outlinedButtonColors(contentColor = Gold)) {
-                            Icon(Icons.Default.FolderOpen, null, Modifier.size(16.dp)); Spacer(Modifier.width(8.dp)); Text("Buka Halaman Unduhan", fontSize = 12.sp, fontWeight = FontWeight.Black)
+                            Icon(Icons.Default.Download, null, Modifier.size(16.dp)); Spacer(Modifier.width(8.dp)); Text("Buka Unduhan Aplikasi", fontSize = 12.sp, fontWeight = FontWeight.Black)
                         }
                     }
                 }

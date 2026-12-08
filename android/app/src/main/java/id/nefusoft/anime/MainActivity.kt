@@ -55,12 +55,12 @@ fun App(activity: ComponentActivity) {
     val nav = rememberNavController()
     LaunchedEffect(Unit) { activity.intent.getStringExtra("anime_id")?.let { nav.navigate("anime/$it") } }
     val route = nav.currentBackStackEntryAsState().value?.destination?.route ?: "home"
-    val watching = route.startsWith("anime/") || route.startsWith("manga/read")
+    val watching = route.startsWith("anime/") || route.startsWith("manga/read") || route.startsWith("offline/")
     val open: (String) -> Unit = { nav.navigate("anime/$it") }
     fun go(r: String) = nav.navigate(r) { popUpTo("home"); launchSingleTop = true }
 
     Scaffold(containerColor = Bg,
-        topBar = { if (!watching) TopBar({ go("explore") }, { go("settings") }) },
+        topBar = { if (!watching) TopBar({ go("explore") }, { nav.navigate("downloads") { launchSingleTop = true } }, { go("settings") }) },
         bottomBar = { if (!watching) BottomNav(DESTS.firstOrNull { route.startsWith(it.route) }?.route ?: "") { go(it) } }) { pad ->
         NavHost(nav, "home", Modifier.padding(pad)) {
             composable("home") { HomeScreen(open) { r -> go(r) } }
@@ -72,6 +72,8 @@ fun App(activity: ComponentActivity) {
             composable("favorites") { FavoritesScreen(activity, open) }
             composable("history") { HistoryScreen(activity) { id, ep -> nav.navigate("anime/$id?ep=${Uri.encode(ep)}") } }
             composable("settings") { SettingsScreen(activity) }
+            composable("downloads") { DownloadsScreen { id -> nav.navigate("offline/${Uri.encode(id)}") } }
+            composable("offline/{id}") { OfflinePlayerScreen(it.arguments!!.getString("id")!!) }
             composable("manga") { MangaHomeScreen { nav.navigate("manga/detail/${Uri.encode(it)}") } }
             composable("manga/detail/{slug}") {
                 val slug = it.arguments!!.getString("slug")!!
@@ -95,19 +97,20 @@ fun App(activity: ComponentActivity) {
             }
             composable("anime/{id}?ep={ep}", listOf(navArgument("id") { type = NavType.StringType },
                 navArgument("ep") { type = NavType.StringType; nullable = true; defaultValue = null })) {
-                WatchScreen(it.arguments!!.getString("id")!!, it.arguments?.getString("ep"), activity, open)
+                WatchScreen(it.arguments!!.getString("id")!!, it.arguments?.getString("ep"), activity, open) { nav.navigate("downloads") { launchSingleTop = true } }
             }
         }
     }
 }
 
 @Composable
-private fun TopBar(search: () -> Unit, profile: () -> Unit) {
+private fun TopBar(search: () -> Unit, downloads: () -> Unit, profile: () -> Unit) {
     Row(Modifier.fillMaxWidth().background(Bg).statusBarsPadding().padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Image(painterResource(R.drawable.nefusoft), "NefuSoft", Modifier.size(40.dp))
         Text("NefuSoft", fontWeight = FontWeight.Black, fontSize = 18.sp, modifier = Modifier.padding(start = 8.dp))
         Spacer(Modifier.weight(1f))
         IconButton(search) { Icon(Icons.Default.Search, "Cari", tint = Gold) }
+        IconButton(downloads) { Icon(Icons.Default.Download, "Unduhan", tint = Gold) }
         IconButton(profile) { Icon(Icons.Default.Settings, "Pengaturan", tint = Gold) }
     }
 }
