@@ -50,12 +50,12 @@ object Api {
             it.optString("id") to it.optString("name").ifEmpty { it.optString("title") }
         }
     }
-    suspend fun byGenres(ids: List<String>, page: Int = 1) =
+    suspend fun byGenres(ids: List<String>, page: Int = 0) =
         get("/genre?" + ids.joinToString("&") { "id=$it" } + "&page=$page").optJSONArray("data").toAnimeList()
 
     suspend fun ongoing(page: Int = 0) = get("/ongoing?page=$page").optJSONArray("data").toAnimeList()
-    suspend fun popular(page: Int = 1) = get("/popular?page=$page").optJSONArray("data").toAnimeList()
-    suspend fun search(q: String, page: Int = 1) =
+    suspend fun popular(page: Int = 0) = get("/popular?page=$page").optJSONArray("data").toAnimeList()
+    suspend fun search(q: String, page: Int = 0) =
         get("/search?q=${URLEncoder.encode(q, "UTF-8")}&page=$page").optJSONArray("data").toAnimeList()
 
     suspend fun detail(id: String): Detail? {

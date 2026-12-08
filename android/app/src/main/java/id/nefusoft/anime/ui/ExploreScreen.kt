@@ -22,11 +22,11 @@ fun ExploreScreen(initialQuery: String, open: (String) -> Unit) {
     var q by remember { mutableStateOf(initialQuery) }
     var genres by remember { mutableStateOf<List<Pair<String, String>>>(emptyList()) }
     var selected by remember { mutableStateOf<List<String>>(emptyList()) }
-    var page by remember { mutableIntStateOf(1) }
+    var page by remember { mutableIntStateOf(0) } // API anime dimulai dari halaman 0
     var results by remember { mutableStateOf<List<Anime>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
     LaunchedEffect(Unit) { genres = runCatching { Api.genres() }.getOrDefault(emptyList()) }
-    LaunchedEffect(q, selected) { page = 1 }
+    LaunchedEffect(q, selected) { page = 0 }
     LaunchedEffect(q, selected, page) {
         loading = true
         if (q.isNotEmpty()) delay(400) // debounce seperti web
@@ -60,8 +60,8 @@ fun ExploreScreen(initialQuery: String, open: (String) -> Unit) {
             }
         }
         Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            OutlinedButton({ if (page > 1) page-- }, enabled = page > 1) { Text("Sebelumnya") }
-            Text("Hal. $page", fontSize = 12.sp)
+            OutlinedButton({ if (page > 0) page-- }, enabled = page > 0) { Text("Sebelumnya") }
+            Text("Hal. ${page + 1}", fontSize = 12.sp)
             OutlinedButton({ page++ }, enabled = results.isNotEmpty()) { Text("Berikutnya") }
         }
     }
