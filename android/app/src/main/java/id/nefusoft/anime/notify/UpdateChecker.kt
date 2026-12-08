@@ -2,6 +2,8 @@ package id.nefusoft.anime.notify
 
 import android.content.Context
 import id.nefusoft.anime.data.Api
+import id.nefusoft.anime.data.DonghuaApi
+import id.nefusoft.anime.data.MangaApi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.Request
@@ -78,7 +80,7 @@ object UpdateChecker {
         val listItems = mutableListOf<Pair<String, Update>>()
         ong?.let { for (i in 0 until minOf(it.length(), 20)) {
             val o = it.getJSONObject(i)
-            listItems += "o|${o.optString("id")}" to Update(NotifPrefs.ANIME, o.optString("title"), "Anime sedang tayang diperbarui", o.optString("id"))
+            listItems += "o|${o.optString("id")}" to Update(NotifPrefs.ANIME, o.optString("title"), "Anime sedang tayang diperbarui", o.optString("id"), "anime/${o.optString("id")}?ep=latest")
         } }
         if (first) ong?.let { for (i in 0 until minOf(it.length(), 40)) { // baseline episode terakhir
             val o = it.getJSONObject(i); targets += o.optString("id") to o.optString("title")
@@ -87,7 +89,7 @@ object UpdateChecker {
         for ((id, title) in targets.distinctBy { it.first }.take(60)) {
             val ep = runCatching { Api.detail(id)?.episodes?.firstOrNull()?.index }.getOrNull() ?: continue
             if (ep.isEmpty()) continue
-            items += "$id|$ep" to Update(NotifPrefs.ANIME, title, "Episode $ep sudah rilis", id)
+            items += "$id|$ep" to Update(NotifPrefs.ANIME, title, "Episode $ep sudah rilis", id, "anime/$id?ep=latest")
         }
         val seen = NotifPrefs.seen(ctx, NotifPrefs.ANIME)
         val knownIds = seen.map { it.substringBefore("|") }.toSet()
@@ -111,36 +113,28 @@ object UpdateChecker {
         val items = (0 until arr.length()).map { arr.getJSONObject(it) }.mapNotNull { o ->
             val url = o.optString("url"); if (url.isEmpty()) return@mapNotNull null
             val ch = o.optString("chapter").ifEmpty { o.optJSONObject("data")?.optString("chapter") ?: "" }
-            "$url|$ch" to Update(NotifPrefs.MANGA, o.optString("title"), if (ch.isEmpty()) "Pembaruan baru" else "Chapter terbaru: $ch")
+            "$url|$ch" to Update(NotifPrefs.MANGA, o.optString("title"), if (ch.isEmpty()) "Pembaruan baru" else "Chapter terbaru: $ch", null, "manga/read/${android.net.Uri.encode(MangaApi.idFromUrl(url))}/latest")
         }
         return finish(ctx, NotifPrefs.MANGA, diff(ctx, NotifPrefs.MANGA, items))
     }
 
-    // DONGHUA: scrape daftar /ongoing/ anichin (selector sama dengan Donghua.jsx).
+    // DONGHUA: episode baru dari halaman utama anichin (kartu "Episode N" -> tiap episode punya URL sendiri,
+    // jadi episode baru = URL baru). Cadangan: daftar /ongoing/.
     private suspend fun donghua(ctx: Context): List<Update> {
-        val html = fetchHtml(DONGHUA_URL)
-        val doc = Jsoup.parse(html, "https://anichin.moe")
-        val sel = "article.bs, .listupd .bs, .bixbox .bs, .bsx"
-        val items = doc.select(sel).mapNotNull { el ->
-            val a = el.selectFirst("a[href]") ?: return@mapNotNull null
-            val url = a.absUrl("href"); if (url.isEmpty()) return@mapNotNull null
-            val title = a.attr("title").ifEmpty { el.selectFirst(".tt, .title, h2")?.text() ?: "" }
-            if (title.isEmpty()) return@mapNotNull null
-            val ep = (el.selectFirst(".bt .epx") ?: el.selectFirst(".epx, .epxs") ?: el.selectFirst(".limit"))?.text()?.trim() ?: ""
-            "$url|$ep" to Update(NotifPrefs.DONGHUA, title, if (ep.isEmpty()) "Pembaruan baru" else "$ep tayang")
+        val home = Jsoup.parse(DonghuaApi.html(DonghuaApi.BASE + "/"), DonghuaApi.BASE)
+        val epRe = Regex("^(.*?)\\s+Episode\\s+(\\d+)", RegexOption.IGNORE_CASE)
+        val epCards = DonghuaApi.cards(home).mapNotNull { c ->
+            val m = epRe.find(c.title) ?: return@mapNotNull null
+            val name = m.groupValues[1].trim(); val ep = m.groupValues[2]
+            c.url to Update(NotifPrefs.DONGHUA, name, "Episode $ep tayang", null,
+                "donghua/watch?url=${android.net.Uri.encode(c.url)}&series=")
+        }.distinctBy { it.first }.take(40)
+        if (epCards.isNotEmpty()) return finish(ctx, NotifPrefs.DONGHUA, diff(ctx, NotifPrefs.DONGHUA, epCards))
+        val doc = Jsoup.parse(DonghuaApi.html(DONGHUA_URL), DonghuaApi.BASE)
+        val items = DonghuaApi.cards(doc).map { c ->
+            "${c.url}|${c.status}" to Update(NotifPrefs.DONGHUA, c.title, if (c.status.isEmpty()) "Pembaruan baru" else "${c.status} tayang", null,
+                "donghua/latest?url=${android.net.Uri.encode(c.url)}")
         }.distinctBy { it.first }
         return finish(ctx, NotifPrefs.DONGHUA, diff(ctx, NotifPrefs.DONGHUA, items))
-    }
-
-    private suspend fun fetchHtml(url: String): String = withContext(Dispatchers.IO) {
-        val candidates = listOf(url, "https://cf.tiyanstores.workers.dev/?url=${URLEncoder.encode(url, "UTF-8")}")
-        var last: Throwable? = null
-        for (u in candidates) {
-            try {
-                val r = Api.http.newCall(Request.Builder().url(u).header("User-Agent", UA).header("Referer", "https://anichin.moe/").build()).execute()
-                r.use { if (it.isSuccessful) { val b = it.body?.string() ?: ""; if (b.contains("<html", true)) return@withContext b } }
-            } catch (e: Throwable) { last = e }
-        }
-        throw last ?: IllegalStateException("Donghua tidak dapat dimuat")
     }
 }

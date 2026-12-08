@@ -280,3 +280,13 @@ private fun EmbedPlayer(src: String) {
         }, Modifier.fillMaxSize(), onRelease = { it.destroy() })
     }
 }
+
+/** Dibuka dari notifikasi: cari episode terbaru lalu langsung ke halaman nonton. */
+@Composable
+fun DonghuaLatestScreen(url: String, go: (episodeUrl: String, seriesUrl: String) -> Unit) {
+    LaunchedEffect(url) {
+        val ep = runCatching { DonghuaApi.detail(url).episodes.firstOrNull() }.getOrNull()
+        if (ep != null) go(ep.url, url) else go(url, "")
+    }
+    WatchSkeleton()
+}

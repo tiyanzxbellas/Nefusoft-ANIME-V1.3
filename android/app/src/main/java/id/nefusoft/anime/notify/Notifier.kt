@@ -13,7 +13,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import id.nefusoft.anime.MainActivity
 
-data class Update(val category: String, val title: String, val text: String, val animeId: String? = null)
+data class Update(val category: String, val title: String, val text: String, val animeId: String? = null, val route: String? = null)
 
 object Notifier {
     private fun channel(cat: String) = "updates_$cat"
@@ -39,10 +39,10 @@ object Notifier {
         updates.groupBy { it.category }.forEach { (cat, list) ->
             list.take(5).forEach { u ->
                 val intent = Intent(ctx, MainActivity::class.java).apply {
-                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-                    u.animeId?.let { putExtra("anime_id", it) }
+                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                    (u.route ?: u.animeId?.let { "anime/$it?ep=latest" })?.let { putExtra("route", it) } // langsung buka episode/chapter terbaru
                 }
-                val pi = PendingIntent.getActivity(ctx, (cat + u.title + u.text).hashCode(), intent,
+                val pi = PendingIntent.getActivity(ctx, (cat + u.title + u.text + u.route).hashCode(), intent,
                     PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
                 val n = NotificationCompat.Builder(ctx, channel(cat))
                     .setSmallIcon(android.R.drawable.stat_notify_more)

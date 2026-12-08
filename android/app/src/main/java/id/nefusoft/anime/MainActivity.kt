@@ -39,6 +39,13 @@ private val DESTS = listOf(
 )
 
 class MainActivity : ComponentActivity() {
+    private val pendingRoute = androidx.compose.runtime.mutableStateOf<String?>(null)
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent); setIntent(intent)
+        pendingRoute.value = intent.getStringExtra("route") // notifikasi diketuk saat aplikasi sudah terbuka
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Notifier.createChannels(this)
@@ -47,14 +54,15 @@ class MainActivity : ComponentActivity() {
         if (Build.VERSION.SDK_INT >= 33) {
             registerForActivityResult(ActivityResultContracts.RequestPermission()) { }.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
-        setContent { NefuTheme { App(this) } }
+        pendingRoute.value = intent.getStringExtra("route")
+        setContent { NefuTheme { App(this, pendingRoute) } }
     }
 }
 
 @Composable
-fun App(activity: ComponentActivity) {
+fun App(activity: ComponentActivity, pendingRoute: androidx.compose.runtime.MutableState<String?>) {
     val nav = rememberNavController()
-    LaunchedEffect(Unit) { activity.intent.getStringExtra("anime_id")?.let { nav.navigate("anime/$it") } }
+    LaunchedEffect(pendingRoute.value) { pendingRoute.value?.let { r -> pendingRoute.value = null; runCatching { nav.navigate(r) } } }
     val route = nav.currentBackStackEntryAsState().value?.destination?.route ?: "home"
     val watching = route.startsWith("anime/") || route.startsWith("manga/read") || route.startsWith("offline/")
     val open: (String) -> Unit = { nav.navigate("anime/$it") }
@@ -84,6 +92,11 @@ fun App(activity: ComponentActivity) {
                 val slug = it.arguments!!.getString("slug")!!
                 MangaReaderScreen(slug, it.arguments!!.getString("ch")!!) { ch ->
                     nav.navigate("manga/read/${Uri.encode(slug)}/${Uri.encode(ch)}") { popUpTo("manga/detail/{slug}") }
+                }
+            }
+            composable("donghua/latest?url={url}", listOf(navArgument("url") { type = NavType.StringType })) {
+                DonghuaLatestScreen(it.arguments!!.getString("url")!!) { ep, series ->
+                    nav.navigate("donghua/watch?url=${Uri.encode(ep)}&series=${Uri.encode(series)}") { popUpTo("donghua/latest?url={url}") { inclusive = true } }
                 }
             }
             composable("donghua") { DonghuaHomeScreen { nav.navigate("donghua/detail?url=${Uri.encode(it)}") } }

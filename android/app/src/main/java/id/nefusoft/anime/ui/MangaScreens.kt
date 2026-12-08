@@ -169,7 +169,7 @@ fun MangaDetailScreen(slug: String, openChapter: (String) -> Unit) {
 
 @Composable
 private fun ChapterImage(url: String) {
-    val sources = remember(url) { listOf(url, "https://wsrv.nl/?url=${URLEncoder.encode(url, "UTF-8")}", "https://cf.tiyanstores.workers.dev/?url=${URLEncoder.encode(url, "UTF-8")}") }
+    val sources = remember(url) { listOf(url, "https://wsrv.nl/?url=${URLEncoder.encode(url, "UTF-8")}", "https://api.allorigins.win/raw?url=${URLEncoder.encode(url, "UTF-8")}") }
     var idx by remember(url) { mutableIntStateOf(0) }
     var failed by remember(url) { mutableStateOf(false) }
     if (failed) Box(Modifier.fillMaxWidth().height(120.dp), Alignment.Center) { Text("Gambar gagal dimuat", color = Color.White.copy(alpha = .4f), fontSize = 11.sp) }
@@ -178,12 +178,19 @@ private fun ChapterImage(url: String) {
 }
 
 @Composable
-fun MangaReaderScreen(slug: String, chapterId: String, goChapter: (String) -> Unit) {
+fun MangaReaderScreen(slug: String, chapterIdArg: String, goChapter: (String) -> Unit) {
+    var chapterId by remember(chapterIdArg) { mutableStateOf(chapterIdArg) } // "latest" = chapter terbaru (dari notifikasi)
     var detail by remember { mutableStateOf<MangaDetail?>(null) }
     var images by remember { mutableStateOf<List<String>?>(null) }
     var retry by remember { mutableIntStateOf(0) }
-    LaunchedEffect(slug) { detail = MangaApi.detail(slug) }
-    LaunchedEffect(chapterId, retry) { images = null; images = MangaApi.chapterImages(chapterId) }
+    LaunchedEffect(slug) {
+        detail = MangaApi.detail(slug)
+        if (chapterId == "latest") chapterId = detail?.chapters?.firstOrNull()?.id ?: ""
+    }
+    LaunchedEffect(chapterId, retry) {
+        if (chapterId == "latest" || chapterId.isEmpty()) return@LaunchedEffect
+        images = null; images = MangaApi.chapterImages(chapterId)
+    }
     val chapters = detail?.chapters ?: emptyList()
     val pos = chapters.indexOfFirst { it.id == chapterId }
     val label = chapters.getOrNull(pos)?.label ?: ""

@@ -24,7 +24,7 @@ object MangaApi {
     // direct dulu, proxy hanya fallback (sama seperti mangaFetch di web)
     private suspend fun fetch(url: String): String = withContext(Dispatchers.IO) {
         var last: Throwable? = null
-        for (u in listOf(url, WORKER + URLEncoder.encode(url, "UTF-8"))) {
+        for (u in listOf(url, "https://api.allorigins.win/raw?url=" + URLEncoder.encode(url, "UTF-8"))) {
             try {
                 Api.http.newCall(Request.Builder().url(u).build()).execute().use { if (it.isSuccessful) return@withContext it.body?.string() ?: "" }
             } catch (e: Throwable) { last = e }

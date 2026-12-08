@@ -6,7 +6,9 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.material3.Text
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -43,13 +45,15 @@ fun Modifier.shimmer(): Modifier = composed {
 @Composable
 fun SkeletonBox(modifier: Modifier = Modifier, radius: Dp = 8.dp) = Box(modifier.clip(RoundedCornerShape(radius)).shimmer())
 
-/** Urutan sumber gambar. Situs anichin memblokir hotlink, jadi lewat resizer wsrv.nl dulu (sama seperti web). */
+/** Urutan sumber gambar. Situs anichin memblokir hotlink; workers.dev diblokir sebagian operator (mis. XL), jadi dihindari.
+ *  Urutan: resizer wsrv.nl -> proxy milik web sendiri -> langsung -> allorigins. */
 private fun imageSources(url: String): List<String> {
     if (url.isBlank()) return emptyList()
     val enc = java.net.URLEncoder.encode(url, "UTF-8")
     val wsrv = "https://wsrv.nl/?url=$enc&w=400&output=webp&q=75&we"
-    val worker = "https://cf.tiyanstores.workers.dev/?url=$enc"
-    return if (url.contains("anichin", true)) listOf(wsrv, url, worker) else listOf(url, wsrv, worker)
+    val allorigins = "https://api.allorigins.win/raw?url=$enc"
+    val web = id.nefusoft.anime.data.DonghuaApi.webProxy(url)
+    return if (web != null) listOf(wsrv, web, url, allorigins) else listOf(url, wsrv, allorigins)
 }
 
 /** Gambar dari URL dengan skeleton shimmer saat memuat dan otomatis pindah ke sumber cadangan kalau gagal. */
@@ -60,6 +64,7 @@ fun ShimmerImage(model: String, desc: String?, modifier: Modifier, scale: Conten
     if (sources.isEmpty()) { SkeletonBox(modifier, 0.dp); return }
     SubcomposeAsyncImage(sources[idx.coerceAtMost(sources.size - 1)], desc, modifier, contentScale = scale,
         loading = { SkeletonBox(Modifier.fillMaxSize(), 0.dp) },
+        error = { Box(Modifier.fillMaxSize().background(Color(0xFF1B1B21)), Alignment.Center) { Text("🖼", color = Color.White.copy(alpha = .25f)) } },
         onError = { if (idx + 1 < sources.size) idx++ })
 }
 

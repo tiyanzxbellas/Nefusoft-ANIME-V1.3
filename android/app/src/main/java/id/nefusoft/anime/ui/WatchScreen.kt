@@ -91,7 +91,7 @@ fun WatchScreen(animeId: String, startEp: String?, activity: Activity, open: (St
     val ctx = LocalContext.current
     val prefs = remember { ctx.getSharedPreferences("nefusoft_app", Context.MODE_PRIVATE) }
     var detail by remember { mutableStateOf<Detail?>(null) }
-    var epId by remember { mutableStateOf(startEp) }
+    var epId by remember { mutableStateOf(startEp?.takeIf { it != "latest" }) }
     var servers by remember { mutableStateOf<List<Server>>(emptyList()) }
     var selected by remember { mutableStateOf<Server?>(null) }
     var fav by remember { mutableStateOf(Store.isFavorite(ctx, animeId)) }
@@ -102,8 +102,8 @@ fun WatchScreen(animeId: String, startEp: String?, activity: Activity, open: (St
     LaunchedEffect(toast) { if (toast.isNotEmpty()) { delay(3000); toast = "" } }
     LaunchedEffect(animeId) {
         detail = runCatching { Api.detail(animeId) }.getOrNull()
-        if (epId == null) epId = Store.historyFor(ctx, animeId)?.optString("episode_id")?.takeIf { it.isNotEmpty() }
-            ?: detail?.episodes?.lastOrNull()?.id
+        if (epId == null) epId = if (startEp == "latest") detail?.episodes?.firstOrNull()?.id // dari notifikasi: episode terbaru
+            else Store.historyFor(ctx, animeId)?.optString("episode_id")?.takeIf { it.isNotEmpty() } ?: detail?.episodes?.lastOrNull()?.id
     }
     LaunchedEffect(epId) {
         val id = epId ?: return@LaunchedEffect

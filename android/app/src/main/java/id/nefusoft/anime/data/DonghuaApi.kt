@@ -2,6 +2,8 @@ package id.nefusoft.anime.data
 
 import android.util.Base64
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.Request
 import org.jsoup.Jsoup
@@ -30,20 +32,68 @@ object DonghuaApi {
         else -> BASE + (if (u.startsWith("/")) "" else "/") + u
     }
 
-    /** Beberapa jalur dicoba berurutan; HTML valid pertama dipakai. */
-    suspend fun html(url: String): String = withContext(Dispatchers.IO) {
+    /** Proxy milik web sendiri (domain Vercel kamu). Jalur paling andal: tidak kena blokir DNS operator (mis. workers.dev di XL). */
+    const val WEB_ORIGIN = "https://nefusoft2.tiyan.my.id"
+
+    fun webProxy(url: String): String? = runCatching {
+        val u = java.net.URI(url)
+        if (u.host?.contains("anichin", true) != true) return null
+        WEB_ORIGIN + "/api/anichin?path=" + URLEncoder.encode(u.rawPath + (u.rawQuery?.let { "?$it" } ?: ""), "UTF-8")
+    }.getOrNull()
+
+    private fun usable(body: String): Boolean {
+        val l = body.lowercase()
+        if (!l.contains("<html") || l.take(800).contains("just a moment") || l.take(800).contains("access denied")) return false
+        return l.contains("listupd") || l.contains("bixbox") || l.contains("entry-title") || l.contains("eplister") || l.contains("swiper-slide") || Regex("class=[\"'][^\"']*\\bbs\\b").containsMatchIn(l)
+    }
+
+    /** Semua jalur dicoba PARALEL; HTML valid pertama langsung dipakai (seperti api/anichin.js di web). */
+    suspend fun html(url: String): String {
         val enc = URLEncoder.encode(url, "UTF-8")
-        val candidates = listOf(url, "https://cf.tiyanstores.workers.dev/?url=$enc",
-            "https://api.allorigins.win/raw?url=$enc", "https://api.codetabs.com/v1/proxy?quest=$enc", "https://corsproxy.io/?url=$enc")
-        for (u in candidates) {
-            try {
-                client.newCall(Request.Builder().url(u).header("User-Agent", UA).header("Referer", "$BASE/").build()).execute().use {
-                    val b = it.body?.string() ?: ""
-                    if (it.isSuccessful && b.contains("<html", true) && !b.contains("Just a moment", true)) return@withContext b
-                }
-            } catch (_: Throwable) { }
+        val candidates = listOfNotNull(
+            webProxy(url), url,
+            "https://api.allorigins.win/raw?url=$enc", "https://api.codetabs.com/v1/proxy?quest=$enc", "https://corsproxy.io/?url=$enc",
+        )
+        val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.IO)
+        val ch = kotlinx.coroutines.channels.Channel<String?>(candidates.size)
+        candidates.forEach { c ->
+            scope.launch {
+                val r = try {
+                    client.newCall(Request.Builder().url(c).header("User-Agent", UA).header("Referer", "$BASE/").build()).execute().use {
+                        val b = it.body?.string() ?: ""
+                        if (it.isSuccessful && usable(b)) b else null
+                    }
+                } catch (_: Throwable) { null }
+                ch.send(r)
+            }
         }
+        try {
+            repeat(candidates.size) { ch.receive()?.let { return it } }
+        } finally { scope.cancel() }
         throw IllegalStateException("Sumber Donghua tidak dapat dimuat")
+    }
+
+    /** Cari URL poster dari semua tempat yang mungkin (img/lazy attr/noscript/background-image). */
+    private fun posterOf(el: Element): String {
+        val cands = mutableListOf<String>()
+        el.select("img").forEach { img ->
+            listOf("src", "data-lazy-src", "data-src", "data-original", "data-lazy").forEach { k -> img.attr(k).trim().takeIf { it.isNotEmpty() }?.let(cands::add) }
+            listOf("srcset", "data-lazy-srcset", "data-srcset").forEach { k ->
+                img.attr(k).split(",").firstOrNull()?.trim()?.split(" ")?.firstOrNull()?.takeIf { it.isNotEmpty() }?.let(cands::add) }
+        }
+        el.select("noscript").forEach { ns -> Jsoup.parse(ns.html()).select("img").forEach { i -> i.attr("src").takeIf { it.isNotEmpty() }?.let(cands::add) } }
+        Regex("url\\(['\"]?([^'\")]+)").findAll(el.html()).forEach { cands += it.groupValues[1] }
+        val abs = cands.map { abs(it) }.filter { it.isNotEmpty() && !it.startsWith("data:") }
+        val img = Regex("\\.(webp|jpe?g|png|avif|gif)(\\?|$)", RegexOption.IGNORE_CASE)
+        val bad = Regex("blank|placeholder|loading|spinner|lazy\\.", RegexOption.IGNORE_CASE)
+        return abs.firstOrNull { img.containsMatchIn(it) && !bad.containsMatchIn(it) } ?: abs.firstOrNull { img.containsMatchIn(it) } ?: abs.firstOrNull() ?: ""
+    }
+
+    /** Teks status/episode kartu: utamakan .epx; kalau tidak ada, bersihkan teks .limit dari kata tipe/sub. */
+    fun statusOf(el: Element): String {
+        (el.selectFirst(".bt .epx") ?: el.selectFirst(".epx, .epxs"))?.text()?.trim()?.takeIf { it.isNotEmpty() }?.let { return it }
+        val limit = el.selectFirst(".limit")?.text()?.trim() ?: return ""
+        return limit.replace("Donghua", "", ignoreCase = true).replace(Regex("Sub$", RegexOption.IGNORE_CASE), "").trim()
     }
 
     private fun slugOf(url: String) = url.trimEnd('/').substringAfterLast('/')
@@ -57,9 +107,8 @@ object DonghuaApi {
             val img = el.selectFirst("img")
             val title = a.attr("title").ifEmpty { el.selectFirst(".tt, .title, h2, h3, h4")?.text()?.trim() ?: "" }.ifEmpty { img?.attr("alt") ?: "" }
             if (title.isEmpty()) continue
-            val poster = abs(listOf("src", "data-lazy-src", "data-src", "data-original").map { img?.attr(it) ?: "" }.firstOrNull { it.isNotEmpty() && !it.startsWith("data:") }
-                ?: img?.attr("srcset")?.split(",")?.firstOrNull()?.trim()?.split(" ")?.firstOrNull() ?: "")
-            out += DCard(title, url, poster, el.selectFirst(".sb, .bt .sb")?.text()?.trim() ?: "", (el.selectFirst(".bt .epx") ?: el.selectFirst(".epx, .epxs") ?: el.selectFirst(".limit"))?.text()?.trim() ?: "")
+            val poster = posterOf(el)
+            out += DCard(title, url, poster, el.selectFirst(".sb, .bt .sb")?.text()?.trim() ?: "", statusOf(el))
         }
         return out
     }
