@@ -111,7 +111,7 @@ private fun clock(sec: Double): String {
 @Composable
 fun HistoryScreen(ctx: Context, open: (String, String) -> Unit) {
     fun load(): List<Pair<String, List<org.json.JSONObject>>> =
-        Store.history().groupBy { it.optString("anime_id") }.map { (id, eps) -> id to eps }  // anime terbaru dulu
+        Store.history(ctx).groupBy { it.optString("anime_id") }.map { (id, eps) -> id to eps }  // anime terbaru dulu
     var groups by remember { mutableStateOf(load()) }
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         SectionTitle("Riwayat Nonton", "Lanjutkan anime yang sedang kamu tonton")
