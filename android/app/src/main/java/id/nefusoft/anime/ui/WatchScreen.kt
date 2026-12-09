@@ -210,7 +210,7 @@ fun WatchScreen(animeId: String, startEp: String?, activity: Activity, open: (St
                 } }
                 // Info anime (poster + judul + chip + sinopsis + Studio/Tahun/Genre/Tayang)
                 item {
-                    Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp)).background(CardBg)) {
+                    Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp)).background(GlassFill)) {
                         AsyncImage(a.cover.ifEmpty { a.poster }, null, Modifier.matchParentSize(), contentScale = ContentScale.Crop, alpha = .2f)
                         Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(Color.Transparent, CardBg.copy(alpha = .9f), CardBg))))
                         Column(Modifier.padding(24.dp).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -274,7 +274,7 @@ fun WatchScreen(animeId: String, startEp: String?, activity: Activity, open: (St
 }
 
 @Composable private fun Card16(content: @Composable ColumnScope.() -> Unit) =
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(CardBg).border(1.dp, Color.White.copy(alpha = .05f), RoundedCornerShape(12.dp)).padding(16.dp), content = content)
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(GlassFill).border(1.dp, Color.White.copy(alpha = .05f), RoundedCornerShape(12.dp)).padding(16.dp), content = content)
 
 @Composable private fun Chip(text: String, bg: Color, fg: Color) =
     Text(text, fontSize = 9.sp, fontWeight = FontWeight.Black, color = fg, letterSpacing = 1.sp,

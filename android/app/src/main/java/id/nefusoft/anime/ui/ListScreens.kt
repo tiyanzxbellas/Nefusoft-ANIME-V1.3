@@ -69,7 +69,7 @@ fun ScheduleScreen(open: (String) -> Unit) {
             list.isNullOrEmpty() -> Empty("Belum ada jadwal")
             else -> LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 items(list) { a ->
-                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(CardBg).clickable { open(a.id) }.padding(10.dp)) {
+                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(GlassFill).clickable { open(a.id) }.padding(10.dp)) {
                         AsyncImage(a.poster, null, Modifier.width(72.dp).aspectRatio(2f / 3f).clip(RoundedCornerShape(8.dp)), contentScale = ContentScale.Crop)
                         Column(Modifier.padding(start = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(a.title, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -120,7 +120,7 @@ fun HistoryScreen(ctx: Context, open: (String, String) -> Unit) {
             items(groups, key = { it.first }) { (animeId, eps) ->
                 val first = eps.first()
                 val sorted = eps.sortedBy { it.optString("episode_index").toDoubleOrNull() ?: 0.0 }
-                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(CardBg).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(GlassFill).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         AsyncImage(first.optString("anime_image"), null, Modifier.width(56.dp).aspectRatio(2f / 3f).clip(RoundedCornerShape(8.dp)), contentScale = ContentScale.Crop)
                         Column(Modifier.weight(1f).padding(horizontal = 14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -135,7 +135,7 @@ fun HistoryScreen(ctx: Context, open: (String, String) -> Unit) {
                             val pct = if (dur > 0) (cur / dur).coerceIn(0.0, 1.0) else 0.0
                             Column(Modifier.width(230.dp).clip(RoundedCornerShape(14.dp)).background(Bg)
                                 .clickable { open(animeId, h.optString("episode_id")) }.padding(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(10.dp)).background(CardBg)) {
+                                Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(10.dp)).background(GlassFill)) {
                                     AsyncImage(h.optString("anime_cover").ifEmpty { h.optString("anime_image") }, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, alpha = .75f)
                                     Text("EPS ${h.optString("episode_index")}", Modifier.align(Alignment.BottomStart).padding(8.dp).clip(RoundedCornerShape(6.dp)).background(Gold).padding(horizontal = 8.dp, vertical = 3.dp),
                                         color = Color.Black, fontSize = 10.sp, fontWeight = FontWeight.Black)

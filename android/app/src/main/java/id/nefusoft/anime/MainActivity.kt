@@ -68,10 +68,15 @@ fun App(activity: ComponentActivity, pendingRoute: androidx.compose.runtime.Muta
     val open: (String) -> Unit = { nav.navigate("anime/$it") }
     fun go(r: String) = nav.navigate(r) { popUpTo("home"); launchSingleTop = true }
 
-    Scaffold(containerColor = Bg,
-        topBar = { if (!watching) TopBar({ go("explore") }, { nav.navigate("downloads") { launchSingleTop = true } }, { go("settings") }) },
-        bottomBar = { if (!watching) BottomNav(DESTS.firstOrNull { route.startsWith(it.route) }?.route ?: "") { go(it) } }) { pad ->
-        NavHost(nav, "home", Modifier.padding(pad)) {
+    val navItems = remember { DESTS.map { GlassItem(it.label, it.icon) } }
+    val selectedIdx = DESTS.indexOfFirst { route.startsWith(it.route) }
+    val navReserve = 86.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+
+    Box(Modifier.fillMaxSize().background(Bg).ambientGlow()) {
+      Column(Modifier.fillMaxSize()) {
+        if (!watching) TopBar({ go("explore") }, { nav.navigate("downloads") { launchSingleTop = true } }, { go("settings") })
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+        NavHost(nav, "home", Modifier.fillMaxSize().padding(bottom = if (watching) 0.dp else navReserve)) {
             composable("home") { HomeScreen(open) { r -> go(r) } }
             composable("explore?q={q}", listOf(navArgument("q") { type = NavType.StringType; defaultValue = "" })) {
                 ExploreScreen(it.arguments?.getString("q") ?: "", open)
@@ -114,30 +119,23 @@ fun App(activity: ComponentActivity, pendingRoute: androidx.compose.runtime.Muta
                 WatchScreen(it.arguments!!.getString("id")!!, it.arguments?.getString("ep"), activity, open) { nav.navigate("downloads") { launchSingleTop = true } }
             }
         }
+        }
+      }
+      if (!watching) GlassNavBar(navItems, selectedIdx, { go(DESTS[it].route) },
+          Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 10.dp))
     }
 }
 
 @Composable
 private fun TopBar(search: () -> Unit, downloads: () -> Unit, profile: () -> Unit) {
-    Row(Modifier.fillMaxWidth().background(Bg).statusBarsPadding().padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Image(painterResource(R.drawable.nefusoft), "NefuSoft", Modifier.size(40.dp))
         Text("NefuSoft", fontWeight = FontWeight.Black, fontSize = 18.sp, modifier = Modifier.padding(start = 8.dp))
         Spacer(Modifier.weight(1f))
-        IconButton(search) { Icon(Icons.Default.Search, "Cari", tint = Gold) }
-        IconButton(downloads) { Icon(Icons.Default.Download, "Unduhan", tint = Gold) }
-        IconButton(profile) { Icon(Icons.Default.Settings, "Pengaturan", tint = Gold) }
-    }
-}
-
-@Composable
-private fun BottomNav(route: String, go: (String) -> Unit) {
-    Row(Modifier.fillMaxWidth().background(CardBg).navigationBarsPadding().padding(vertical = 8.dp)) {
-        DESTS.forEach { d ->
-            val on = route == d.route
-            Column(Modifier.weight(1f).clickable { go(d.route) }, horizontalAlignment = Alignment.CenterHorizontally) {
-                Icon(d.icon, d.label, tint = if (on) Gold else androidx.compose.ui.graphics.Color.White.copy(alpha = .45f), modifier = Modifier.size(22.dp))
-                if (on) Text(d.label, fontSize = 8.sp, color = Gold, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
-            }
-        }
+        GlassIconButton(Icons.Default.Search, "Cari", search)
+        Spacer(Modifier.width(8.dp))
+        GlassIconButton(Icons.Default.Download, "Unduhan", downloads)
+        Spacer(Modifier.width(8.dp))
+        GlassIconButton(Icons.Default.Settings, "Pengaturan", profile)
     }
 }

@@ -21,6 +21,8 @@ import id.nefusoft.anime.data.Anime
 val Bg = Color(0xFF0A0A0C)
 val CardBg = Color(0xFF16161A)
 val Gold = Color(0xFFF6CF80)
+/** Isi permukaan kartu bergaya kaca: putih transparan bergradasi di atas latar gelap + pendar. */
+val GlassFill = Brush.linearGradient(listOf(Color(0x24FFFFFF), Color(0x0EFFFFFF)))
 
 @Composable
 fun NefuTheme(content: @Composable () -> Unit) = MaterialTheme(

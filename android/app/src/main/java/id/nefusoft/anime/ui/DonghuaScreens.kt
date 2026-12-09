@@ -181,7 +181,7 @@ fun DonghuaDetailScreen(url: String, openEpisode: (String, String) -> Unit) {
             OutlinedTextField(search, { search = it }, Modifier.fillMaxWidth(), placeholder = { Text("Cari episode") }, singleLine = true)
         } }
         items(eps) { ep ->
-            Row(Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(CardBg).clickable { openEpisode(ep.url, url) }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(GlassFill).clickable { openEpisode(ep.url, url) }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(ep.label, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                     if (ep.title.isNotEmpty()) Text(ep.title, fontSize = 10.sp, color = Color.White.copy(alpha = .5f), maxLines = 1, overflow = TextOverflow.Ellipsis)
