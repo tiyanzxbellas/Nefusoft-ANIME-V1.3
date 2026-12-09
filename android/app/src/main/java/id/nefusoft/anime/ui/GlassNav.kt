@@ -18,7 +18,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -44,9 +44,10 @@ import kotlin.math.abs
 data class GlassItem(val label: String, val icon: ImageVector)
 
 /** Latar dengan pendar warna lembut di belakang (supaya permukaan kaca punya sesuatu untuk "dibiaskan"). */
-fun Modifier.ambientGlow(): Modifier = drawBehind {
-    drawRect(Brush.radialGradient(listOf(Color(0x2EF6CF80), Color.Transparent), center = Offset(size.width * 0.12f, size.height * 0.04f), radius = size.width * 0.95f))
-    drawRect(Brush.radialGradient(listOf(Color(0x286B5BFF), Color.Transparent), center = Offset(size.width * 0.98f, size.height * 0.96f), radius = size.width * 1.05f))
+fun Modifier.ambientGlow(): Modifier = drawWithCache {
+    val b1 = Brush.radialGradient(listOf(Color(0x2EF6CF80), Color.Transparent), center = Offset(size.width * 0.12f, size.height * 0.04f), radius = size.width * 0.95f)
+    val b2 = Brush.radialGradient(listOf(Color(0x286B5BFF), Color.Transparent), center = Offset(size.width * 0.98f, size.height * 0.96f), radius = size.width * 1.05f)
+    onDrawBehind { drawRect(b1); drawRect(b2) }
 }
 
 /** Tombol bulat kaca (bar atas). */

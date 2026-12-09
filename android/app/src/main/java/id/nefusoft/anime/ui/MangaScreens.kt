@@ -84,14 +84,14 @@ fun MangaHomeScreen(open: (String) -> Unit) {
         when {
             browsing -> Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
                 Spacer(Modifier.height(8.dp))
-                if (loading) PosterGridSkeleton(Modifier.weight(1f)) else if (results.isEmpty()) Box(Modifier.weight(1f)) { Empty("Tidak ditemukan") } else SilkyGrid(GridCells.Adaptive(104.dp), Modifier.weight(1f),
+                if (loading) PosterGridSkeleton(Modifier.weight(1f)) else if (results.isEmpty()) Box(Modifier.weight(1f)) { Empty("Tidak ditemukan") } else RevealGrid(GridCells.Adaptive(104.dp), Modifier.weight(1f),
                     horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     items(results) { CoverCard(it.title, it.img, it.type, it.chapter) { open(it.slug) } }
                 }
                 PagerBar("Hal. $page", page > 1, hasNext, { page-- }, { page++ })
             }
             d == null -> HomeSkeleton()
-            else -> SilkyColumn(contentPadding = PaddingValues(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+            else -> RevealColumn(contentPadding = PaddingValues(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
                 if (d.banners.isNotEmpty()) item {
                     val banners = d.banners.take(5)
                     val pager = rememberPagerState { banners.size }
@@ -134,7 +134,7 @@ fun MangaDetailScreen(slug: String, openChapter: (String) -> Unit) {
         Text("Gagal memuat detail", color = Color.White.copy(alpha = .6f)); Button({ retry++ }, Modifier.padding(top = 8.dp)) { Text("Coba Lagi") }
     } else DetailSkeleton()
     val chapters = m.chapters.filter { search.isEmpty() || it.label.contains(search) }
-    SilkyColumn(contentPadding = PaddingValues(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    RevealColumn(contentPadding = PaddingValues(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
             Box(Modifier.fillMaxWidth().height(260.dp)) {
                 AsyncImage(m.cover, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
@@ -159,7 +159,7 @@ fun MangaDetailScreen(slug: String, openChapter: (String) -> Unit) {
             OutlinedTextField(search, { search = it }, Modifier.fillMaxWidth(), placeholder = { Text("Cari nomor chapter") }, singleLine = true)
         } }
         items(chapters) { ch ->
-            Row(Modifier.scrollReveal().padding(horizontal = 16.dp).fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(GlassFill).clickable { openChapter(ch.id) }.padding(14.dp)) {
+            Row(Modifier.scrollReveal("ch-${ch.id}").padding(horizontal = 16.dp).fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(GlassFill).clickable { openChapter(ch.id) }.padding(14.dp)) {
                 Text("Chapter ${ch.label}", fontWeight = FontWeight.Bold, fontSize = 13.sp)
             }
         }
@@ -208,7 +208,7 @@ fun MangaReaderScreen(slug: String, chapterIdArg: String, goChapter: (String) ->
             Text("Lembar chapter gagal diambil dari server.", fontSize = 11.sp, color = Color.White.copy(alpha = .5f))
             Button({ retry++ }, Modifier.padding(top = 8.dp), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)) { Text("Coba Lagi") }
         }
-        else -> SilkyColumn(Modifier.fillMaxSize().background(Color.Black)) {
+        else -> RevealColumn(Modifier.fillMaxSize().background(Color.Black)) {
             item { Spacer(Modifier.statusBarsPadding()); nav() }
             items(imgs) { ChapterImage(it) }
             item { nav() }

@@ -27,7 +27,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import coil.compose.SubcomposeAsyncImage
+import coil.compose.AsyncImage
+import androidx.compose.ui.graphics.painter.ColorPainter
 
 private val SkBase = Color(0xFF1B1B21)
 private val SkHigh = Color(0xFF35353E)
@@ -56,16 +57,17 @@ private fun imageSources(url: String): List<String> {
     return if (web != null) listOf(wsrv, web, url, allorigins) else listOf(url, wsrv, allorigins)
 }
 
-/** Gambar dari URL dengan skeleton shimmer saat memuat dan otomatis pindah ke sumber cadangan kalau gagal. */
+/** Gambar dari URL, otomatis pindah ke sumber cadangan kalau gagal. Placeholder statis (ringan untuk daftar panjang). */
 @Composable
 fun ShimmerImage(model: String, desc: String?, modifier: Modifier, scale: ContentScale = ContentScale.Crop) {
     val sources = androidx.compose.runtime.remember(model) { imageSources(model) }
     var idx by androidx.compose.runtime.remember(model) { androidx.compose.runtime.mutableIntStateOf(0) }
-    if (sources.isEmpty()) { SkeletonBox(modifier, 0.dp); return }
-    SubcomposeAsyncImage(sources[idx.coerceAtMost(sources.size - 1)], desc, modifier, contentScale = scale,
-        loading = { SkeletonBox(Modifier.fillMaxSize(), 0.dp) },
-        error = { Box(Modifier.fillMaxSize().background(Color(0xFF1B1B21)), Alignment.Center) { Text("🖼", color = Color.White.copy(alpha = .25f)) } },
-        onError = { if (idx + 1 < sources.size) idx++ })
+    if (sources.isEmpty()) { Box(modifier.background(SkBase)); return }
+    AsyncImage(
+        model = sources[idx.coerceAtMost(sources.size - 1)], contentDescription = desc, modifier = modifier, contentScale = scale,
+        placeholder = ColorPainter(SkBase), error = ColorPainter(SkBase),
+        onError = { if (idx + 1 < sources.size) idx++ },
+    )
 }
 
 @Composable

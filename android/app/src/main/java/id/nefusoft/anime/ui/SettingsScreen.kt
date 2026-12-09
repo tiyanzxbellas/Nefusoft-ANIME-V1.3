@@ -30,7 +30,7 @@ import id.nefusoft.anime.notify.*
 fun SettingsScreen(activity: ComponentActivity) {
     val watched = Store.watchedEpisodeCount(activity)
     val favs = Store.favorites(activity).size
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState(), flingBehavior = rememberSilkyFling()).padding(20.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp)) {
         SectionTitle("Pengaturan")
         Spacer(Modifier.height(12.dp))
         Text("Level ${NativeBridge.level(watched)}", color = Gold, fontWeight = FontWeight.Black, fontSize = 22.sp)
