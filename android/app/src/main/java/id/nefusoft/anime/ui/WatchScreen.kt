@@ -144,7 +144,7 @@ fun WatchScreen(animeId: String, startEp: String?, activity: Activity, open: (St
                 onToast = { toast = it },
                 modifier = if (fullscreen) Modifier.fillMaxSize() else Modifier.fillMaxWidth().aspectRatio(16f / 9f),
             )
-            if (!fullscreen) LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            if (!fullscreen) SilkyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 // PILIH SERVER / RESOLUSI
                 if (servers.isNotEmpty()) item {
                     Card16 {

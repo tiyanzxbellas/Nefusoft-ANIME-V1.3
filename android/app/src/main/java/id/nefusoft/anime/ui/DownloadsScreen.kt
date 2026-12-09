@@ -79,10 +79,10 @@ fun DownloadsScreen(play: (String) -> Unit) {
         SectionTitle("Unduhan", "Tersimpan di aplikasi • bisa ditonton offline")
         Spacer(Modifier.height(8.dp))
         if (items.isEmpty()) Box(Modifier.weight(1f)) { Empty("Belum ada unduhan di aplikasi.\nPilih \"Di Aplikasi\" saat mengunduh episode.") }
-        else LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        else SilkyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             items(items, key = { it.id }) { d ->
                 val done = d.status == Downloads.DONE
-                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(GlassFill)
+                Row(Modifier.scrollReveal().fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(GlassFill)
                     .clickable(enabled = done && File(d.file).exists()) { play(d.id) }.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box {
                         AsyncImage(d.poster, null, Modifier.width(64.dp).aspectRatio(2f / 3f).clip(RoundedCornerShape(8.dp)), contentScale = ContentScale.Crop)
@@ -178,7 +178,7 @@ fun OfflinePlayerScreen(activity: Activity, id: String) {
                 onEnded = { if (autoNext) goNext() }, onToast = { toast = it },
                 modifier = if (fullscreen) Modifier.fillMaxSize() else Modifier.fillMaxWidth().aspectRatio(16f / 9f),
             )
-            if (!fullscreen) LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            if (!fullscreen) SilkyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 item {
                     Text(item.title, fontSize = 18.sp, fontWeight = FontWeight.Black)
                     Text("Episode ${item.ep} • ${item.quality} • Offline", color = Gold, fontWeight = FontWeight.Bold, fontSize = 12.sp)

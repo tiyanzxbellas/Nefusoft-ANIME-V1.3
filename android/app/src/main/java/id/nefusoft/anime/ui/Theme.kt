@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -29,8 +30,7 @@ val GlassFill = Brush.linearGradient(listOf(Color(0x24FFFFFF), Color(0x0EFFFFFF)
 fun NefuTheme(content: @Composable () -> Unit) = MaterialTheme(
     colorScheme = darkColorScheme(primary = Gold, onPrimary = Color.Black, background = Bg, surface = CardBg,
         onBackground = Color.White, onSurface = Color.White, surfaceVariant = CardBg, secondaryContainer = Color(0xFF26262C)),
-    content = content,
-)
+) { CompositionLocalProvider(LocalContentColor provides Color.White, content = content) } // teks tanpa warna eksplisit = putih
 
 @Composable
 fun Badge(text: String, modifier: Modifier = Modifier) {
@@ -41,7 +41,7 @@ fun Badge(text: String, modifier: Modifier = Modifier) {
 
 @Composable
 fun PosterCard(a: Anime, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Column(modifier.clickable(onClick = onClick), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(modifier.scrollReveal().pressScale(onClick), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Box {
             ShimmerImage(a.poster, a.title, Modifier.fillMaxWidth().aspectRatio(2f / 3f).clip(RoundedCornerShape(12.dp)))
             Badge(a.type.ifEmpty { a.status }, Modifier.align(Alignment.TopStart).padding(6.dp))
@@ -67,7 +67,7 @@ fun Empty(text: String) = Box(Modifier.fillMaxSize().padding(32.dp), Alignment.C
 /** Kartu poster umum (Manga & Donghua). */
 @Composable
 fun CoverCard(title: String, img: String, badge: String, sub: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Column(modifier.clickable(onClick = onClick), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+    Column(modifier.scrollReveal().pressScale(onClick), verticalArrangement = Arrangement.spacedBy(5.dp)) {
         Box {
             ShimmerImage(img, title, Modifier.fillMaxWidth().aspectRatio(2f / 3f).clip(RoundedCornerShape(12.dp)))
             Badge(badge, Modifier.align(Alignment.TopStart).padding(6.dp))

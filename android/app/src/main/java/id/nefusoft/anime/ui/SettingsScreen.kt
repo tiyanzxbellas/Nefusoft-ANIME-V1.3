@@ -7,6 +7,12 @@ import androidx.activity.result.contract.ActivityResultContracts
 import android.widget.Toast
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.*
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.border
+import androidx.compose.foundation.background
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -24,7 +30,7 @@ import id.nefusoft.anime.notify.*
 fun SettingsScreen(activity: ComponentActivity) {
     val watched = Store.watchedEpisodeCount(activity)
     val favs = Store.favorites(activity).size
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState(), flingBehavior = rememberSilkyFling()).padding(20.dp)) {
         SectionTitle("Pengaturan")
         Spacer(Modifier.height(12.dp))
         Text("Level ${NativeBridge.level(watched)}", color = Gold, fontWeight = FontWeight.Black, fontSize = 22.sp)
@@ -51,7 +57,7 @@ fun BackupSection(activity: ComponentActivity) {
             .onFailure { toast("Gagal impor: ${it.message}") }
     }
     Column(Modifier.fillMaxWidth().padding(top = 24.dp)) {
-        Text("Backup data", fontWeight = FontWeight.Black, fontSize = 16.sp)
+        Text("Backup data", fontWeight = FontWeight.Black, fontSize = 16.sp, color = Gold)
         Text("Simpan favorit & riwayat ke file, lalu pulihkan setelah install ulang atau pindah HP.", fontSize = 11.sp,
             color = androidx.compose.ui.graphics.Color.White.copy(alpha = .5f))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
@@ -71,7 +77,7 @@ fun NotificationSettings(ctx: Context) {
     val notifOn = androidx.core.app.NotificationManagerCompat.from(ctx).areNotificationsEnabled()
     fun go(i: android.content.Intent) = runCatching { ctx.startActivity(i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
     Column(Modifier.fillMaxWidth().padding(top = 24.dp)) {
-        Text("Notifikasi pembaruan", fontWeight = FontWeight.Black, fontSize = 16.sp)
+        Text("Notifikasi pembaruan", fontWeight = FontWeight.Black, fontSize = 16.sp, color = Gold)
         Text("Dapat notifikasi saat ada episode/chapter baru dari jadwal & API anime, manga, dan donghua.", fontSize = 11.sp, color = dim)
         if (!notifOn) {
             Text("⚠ Izin notifikasi MATI — notifikasi tidak akan muncul.", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 8.dp))
@@ -81,9 +87,10 @@ fun NotificationSettings(ctx: Context) {
         listOf(NotifPrefs.ANIME to "Anime (episode & judul baru)", NotifPrefs.MANGA to "Manga (chapter baru)", NotifPrefs.DONGHUA to "Donghua (episode baru)")
             .forEach { (cat, label) ->
                 var on by remember { mutableStateOf(NotifPrefs.enabled(ctx, cat)) }
-                Column(Modifier.padding(top = 8.dp)) {
+                Column(Modifier.padding(top = 10.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(GlassFill)
+                    .border(1.dp, Color.White.copy(alpha = .14f), RoundedCornerShape(16.dp)).padding(horizontal = 16.dp, vertical = 12.dp)) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(label, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                        Text(label, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color.White)
                         Switch(on, { on = it; NotifPrefs.setEnabled(ctx, cat, it) })
                     }
                     key(tick) { Text(NotifPrefs.status(ctx, cat), fontSize = 10.sp, color = dim) }
@@ -92,14 +99,16 @@ fun NotificationSettings(ctx: Context) {
         val last = NotifPrefs.lastCheck(ctx)
         key(tick) { Text("Terakhir dicek: " + if (last == 0L) "belum pernah" else java.text.SimpleDateFormat("dd MMM HH:mm:ss", java.util.Locale("id")).format(java.util.Date(last)),
             fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Gold, modifier = Modifier.padding(top = 10.dp)) }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
-            OutlinedButton({ Notifier.show(ctx, listOf(Update(NotifPrefs.ANIME, "Tes notifikasi", "Notifikasi NefuSoft berfungsi"))) }) { Text("Tes notifikasi") }
+        Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            OutlinedButton({ Notifier.show(ctx, listOf(Update(NotifPrefs.ANIME, "Tes notifikasi", "Notifikasi NefuSoft berfungsi"))) }, Modifier.weight(1f)) {
+                Text("Tes notifikasi", fontSize = 12.sp, textAlign = TextAlign.Center)
+            }
+            OutlinedButton({
+                val pm = ctx.getSystemService(android.os.PowerManager::class.java)
+                if (pm.isIgnoringBatteryOptimizations(ctx.packageName)) Toast.makeText(ctx, "Sudah diizinkan berjalan di latar belakang", Toast.LENGTH_SHORT).show()
+                else go(android.content.Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, android.net.Uri.parse("package:${ctx.packageName}")))
+            }, Modifier.weight(1f)) { Text("Izinkan jalan di latar belakang", fontSize = 12.sp, textAlign = TextAlign.Center, lineHeight = 15.sp) }
         }
-        OutlinedButton({
-            val pm = ctx.getSystemService(android.os.PowerManager::class.java)
-            if (pm.isIgnoringBatteryOptimizations(ctx.packageName)) Toast.makeText(ctx, "Sudah diizinkan berjalan di latar belakang", Toast.LENGTH_SHORT).show()
-            else go(android.content.Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, android.net.Uri.parse("package:${ctx.packageName}")))
-        }, Modifier.padding(top = 8.dp)) { Text("Izinkan jalan di latar belakang") }
         Text("Dicek otomatis tiap ±15 menit (minimum Android) dan setiap aplikasi dibuka. Pengecekan pertama hanya menyimpan data awal. Di HP Xiaomi/Oppo/Vivo/Samsung, izinkan aplikasi jalan di latar belakang agar tidak tertunda.",
             fontSize = 10.sp, color = dim, modifier = Modifier.padding(top = 6.dp))
     }

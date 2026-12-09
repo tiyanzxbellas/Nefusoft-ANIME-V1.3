@@ -101,7 +101,7 @@ fun DonghuaHomeScreen(open: (String) -> Unit) {
         when {
             browsing -> Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
                 Spacer(Modifier.height(8.dp))
-                if (loading) PosterGridSkeleton(Modifier.weight(1f)) else if (results.isEmpty()) Box(Modifier.weight(1f)) { Empty("Tidak ditemukan") } else LazyVerticalGrid(GridCells.Adaptive(104.dp), Modifier.weight(1f),
+                if (loading) PosterGridSkeleton(Modifier.weight(1f)) else if (results.isEmpty()) Box(Modifier.weight(1f)) { Empty("Tidak ditemukan") } else SilkyGrid(GridCells.Adaptive(104.dp), Modifier.weight(1f),
                     horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     items(results) { CoverCard(it.title, it.poster, it.sub, it.status) { open(it.url) } }
                 }
@@ -112,7 +112,7 @@ fun DonghuaHomeScreen(open: (String) -> Unit) {
                 Text(homeError ?: "", fontSize = 11.sp, color = Color.White.copy(alpha = .5f))
                 Button({ retry++ }, Modifier.padding(top = 8.dp), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)) { Text("Coba Lagi") }
             } else HomeSkeleton()
-            else -> LazyColumn(contentPadding = PaddingValues(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+            else -> SilkyColumn(contentPadding = PaddingValues(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
                 val hero = h.ongoing.take(5)
                 if (hero.isNotEmpty()) item {
                     val pager = rememberPagerState { hero.size }
@@ -155,7 +155,7 @@ fun DonghuaDetailScreen(url: String, openEpisode: (String, String) -> Unit) {
         Text("Gagal memuat detail", color = Color.White.copy(alpha = .6f)); Button({ retry++ }, Modifier.padding(top = 8.dp)) { Text("Coba Lagi") }
     } else DetailSkeleton()
     val eps = m.episodes.filter { search.isEmpty() || it.label.contains(search, true) }
-    LazyColumn(contentPadding = PaddingValues(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    SilkyColumn(contentPadding = PaddingValues(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
             Box(Modifier.fillMaxWidth().height(260.dp)) {
                 ShimmerImage(m.poster, null, Modifier.fillMaxSize())
@@ -180,7 +180,7 @@ fun DonghuaDetailScreen(url: String, openEpisode: (String, String) -> Unit) {
             OutlinedTextField(search, { search = it }, Modifier.fillMaxWidth(), placeholder = { Text("Cari episode") }, singleLine = true)
         } }
         items(eps) { ep ->
-            Row(Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(GlassFill).clickable { openEpisode(ep.url, url) }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.scrollReveal().padding(horizontal = 16.dp).fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(GlassFill).clickable { openEpisode(ep.url, url) }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(ep.label, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                     if (ep.title.isNotEmpty()) Text(ep.title, fontSize = 10.sp, color = Color.White.copy(alpha = .5f), maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -214,7 +214,7 @@ fun DonghuaWatchScreen(url: String, seriesUrl: String, goEpisode: (String) -> Un
             if (s == null || s.url.isEmpty()) Text("Server tidak tersedia", Modifier.align(Alignment.Center), color = Color.White.copy(alpha = .6f))
             else key(s.url) { EmbedPlayer(s.url) }
         }
-        LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        SilkyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item { Text(w.title, fontWeight = FontWeight.Black, fontSize = 16.sp) }
             if (w.servers.size > 1) item {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { items(w.servers) { s -> FilterChip(server == s, { server = s }, { Text(s.name, fontSize = 11.sp) }) } }

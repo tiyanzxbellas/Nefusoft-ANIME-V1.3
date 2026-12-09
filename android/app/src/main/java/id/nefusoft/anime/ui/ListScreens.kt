@@ -43,7 +43,7 @@ fun OngoingScreen(open: (String) -> Unit) {
         when {
             loading -> PosterGridSkeleton(Modifier.weight(1f))
             list.isEmpty() -> Empty("Belum ada anime ongoing")
-            else -> LazyVerticalGrid(GridCells.Adaptive(104.dp), Modifier.weight(1f),
+            else -> SilkyGrid(GridCells.Adaptive(104.dp), Modifier.weight(1f),
                 horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 items(list) { PosterCard(it) { open(it.id) } }
             }
@@ -67,9 +67,9 @@ fun ScheduleScreen(open: (String) -> Unit) {
         when {
             schedule == null -> ListSkeleton()
             list.isNullOrEmpty() -> Empty("Belum ada jadwal")
-            else -> LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            else -> SilkyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 items(list) { a ->
-                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(GlassFill).clickable { open(a.id) }.padding(10.dp)) {
+                    Row(Modifier.scrollReveal().fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(GlassFill).clickable { open(a.id) }.padding(10.dp)) {
                         AsyncImage(a.poster, null, Modifier.width(72.dp).aspectRatio(2f / 3f).clip(RoundedCornerShape(8.dp)), contentScale = ContentScale.Crop)
                         Column(Modifier.padding(start = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(a.title, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -90,7 +90,7 @@ fun FavoritesScreen(ctx: Context, open: (String) -> Unit) {
     var items by remember { mutableStateOf(Store.favorites(ctx)) }
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         SectionTitle("Daftar Favorit", "Koleksi anime favorit pilihan kamu")
-        if (items.isEmpty()) Empty("Belum ada anime favorit") else LazyVerticalGrid(GridCells.Adaptive(104.dp),
+        if (items.isEmpty()) Empty("Belum ada anime favorit") else SilkyGrid(GridCells.Adaptive(104.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             items(items) { f ->
                 val a = Anime(f.optString("anime_id"), f.optString("anime_title"), f.optString("anime_image"), f.optString("anime_image"), f.optString("status"), f.optString("type"))
@@ -116,11 +116,11 @@ fun HistoryScreen(ctx: Context, open: (String, String) -> Unit) {
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         SectionTitle("Riwayat Nonton", "Lanjutkan anime yang sedang kamu tonton")
         Spacer(Modifier.height(8.dp))
-        if (groups.isEmpty()) Empty("Belum ada riwayat tontonan") else LazyColumn(verticalArrangement = Arrangement.spacedBy(14.dp), contentPadding = PaddingValues(bottom = 12.dp)) {
+        if (groups.isEmpty()) Empty("Belum ada riwayat tontonan") else SilkyColumn(verticalArrangement = Arrangement.spacedBy(14.dp), contentPadding = PaddingValues(bottom = 12.dp)) {
             items(groups, key = { it.first }) { (animeId, eps) ->
                 val first = eps.first()
                 val sorted = eps.sortedBy { it.optString("episode_index").toDoubleOrNull() ?: 0.0 }
-                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(GlassFill).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Column(Modifier.scrollReveal().fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(GlassFill).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         AsyncImage(first.optString("anime_image"), null, Modifier.width(56.dp).aspectRatio(2f / 3f).clip(RoundedCornerShape(8.dp)), contentScale = ContentScale.Crop)
                         Column(Modifier.weight(1f).padding(horizontal = 14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {

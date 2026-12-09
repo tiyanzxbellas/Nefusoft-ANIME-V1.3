@@ -20,6 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
@@ -40,6 +41,7 @@ private object HomeCache { var schedule: Map<String, List<Anime>>? = null; var o
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun HomeScreen(open: (String) -> Unit, seeAll: (String) -> Unit) {
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
     var schedule by remember { mutableStateOf(HomeCache.schedule ?: emptyMap()) }
     var ongoing by remember { mutableStateOf(HomeCache.ongoing ?: emptyList()) }
     var popular by remember { mutableStateOf(HomeCache.popular ?: emptyList()) }
@@ -56,11 +58,15 @@ fun HomeScreen(open: (String) -> Unit, seeAll: (String) -> Unit) {
     val today = (schedule[todayKey()] ?: emptyList()).filter { it.status == "ONGOING" }
     val hero = today.ifEmpty { ongoing.take(5) }
 
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+    SilkyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
         if (hero.isNotEmpty()) item {
             val pager = rememberPagerState { hero.size }
             LaunchedEffect(hero.size) { while (true) { delay(6000); pager.animateScrollToPage((pager.currentPage + 1) % hero.size) } }
-            HorizontalPager(pager, Modifier.fillMaxWidth().height(300.dp)) { i ->
+            HorizontalPager(pager, Modifier.fillMaxWidth().height(300.dp).graphicsLayer {
+                // parallax: banner bergeser lebih lambat dari daftar & memudar saat di-scroll
+                val off = if (listState.firstVisibleItemIndex == 0) listState.firstVisibleItemScrollOffset.toFloat() else 2000f
+                translationY = off * 0.45f; alpha = (1f - off / 900f).coerceIn(0f, 1f)
+            }) { i ->
                 val a = hero[i]
                 Box(Modifier.fillMaxSize().clickable { open(a.id) }) {
                     AsyncImage(a.cover, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
@@ -82,7 +88,7 @@ fun HomeScreen(open: (String) -> Unit, seeAll: (String) -> Unit) {
         if (today.isNotEmpty()) item { Row2("Anime hari ini", "Today", today.take(15), open) { seeAll("schedule") } }
         item { Column(Modifier.padding(horizontal = 16.dp)) { SectionTitle("Anime populer sepanjang waktu") } }
         itemsIndexed(popular.take(10)) { i, a ->
-            Row(Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(96.dp).clip(RoundedCornerShape(16.dp))
+            Row(Modifier.scrollReveal().padding(horizontal = 16.dp).fillMaxWidth().height(96.dp).clip(RoundedCornerShape(16.dp))
                 .background(if (i < 3) Brush.horizontalGradient(listOf(Gold.copy(alpha = .2f), CardBg)) else Brush.horizontalGradient(listOf(CardBg, CardBg)))
                 .clickable { open(a.id) }.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("${i + 1}", fontSize = 32.sp, fontWeight = FontWeight.Black, color = if (i < 3) Gold else Color.White.copy(alpha = .3f), modifier = Modifier.width(48.dp))

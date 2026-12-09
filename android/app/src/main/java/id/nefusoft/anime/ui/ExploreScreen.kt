@@ -57,7 +57,7 @@ fun ExploreScreen(initialQuery: String, open: (String) -> Unit) {
         when {
             loading -> PosterGridSkeleton(Modifier.weight(1f))
             results.isEmpty() -> Box(Modifier.weight(1f)) { Empty("Tidak ditemukan") }
-            else -> LazyVerticalGrid(GridCells.Adaptive(104.dp), Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(10.dp),
+            else -> SilkyGrid(GridCells.Adaptive(104.dp), Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 items(results) { PosterCard(it) { open(it.id) } }
             }
