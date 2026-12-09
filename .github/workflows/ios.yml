@@ -38,4 +38,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete ios-latest --cleanup-tag -y || true
-          gh release create ios-latest ios/NefusoftAnime.ipa --target "$GITHUB_SHA" --title "NefuSoft Anime v1.3.${{ github.run_number }} (iPhone)" --notes "versionName=1.3.${{ github.run_number }} | IPA tanpa tanda tangan Apple. Pasang lewat Sideloadly / AltStore. Build dari commit $GITHUB_SHA" --latest=false
+          echo "1.3.${{ github.run_number }}" > version.txt
+          gh release create ios-latest ios/NefusoftAnime.ipa version.txt --target "$GITHUB_SHA" --title "NefuSoft Anime v1.3.${{ github.run_number }} (iPhone)" --notes "versionName=1.3.${{ github.run_number }} | IPA tanpa tanda tangan Apple. Pasang lewat Sideloadly / AltStore. Build dari commit $GITHUB_SHA" --latest=false
