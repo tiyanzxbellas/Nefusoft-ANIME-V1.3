@@ -25,19 +25,22 @@ fun ExploreScreen(initialQuery: String, open: (String) -> Unit) {
     var page by remember { mutableIntStateOf(0) } // API anime dimulai dari halaman 0
     var results by remember { mutableStateOf<List<Anime>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
+    var hasNext by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { genres = runCatching { Api.genres() }.getOrDefault(emptyList()) }
     LaunchedEffect(q, selected) { page = 0 }
     LaunchedEffect(q, selected, page) {
-        loading = true
+        loading = true; hasNext = false
         if (q.isNotEmpty()) delay(400) // debounce seperti web
-        results = runCatching {
+        suspend fun load(p: Int): List<Anime> = runCatching {
             when {
-                q.isNotEmpty() -> Api.search(q, page)
-                selected.isNotEmpty() -> Api.byGenres(selected, page)
-                else -> Api.popular(page)
+                q.isNotEmpty() -> Api.search(q, p)
+                selected.isNotEmpty() -> Api.byGenres(selected, p)
+                else -> Api.popular(p)
             }
         }.getOrDefault(emptyList())
+        results = load(page)
         loading = false
+        hasNext = load(page + 1).isNotEmpty() // intip halaman berikutnya: tombol hanya muncul kalau memang ada
     }
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         OutlinedTextField(q, { q = it }, Modifier.fillMaxWidth(), placeholder = { Text("Cari anime…") }, singleLine = true,
@@ -53,16 +56,23 @@ fun ExploreScreen(initialQuery: String, open: (String) -> Unit) {
         Spacer(Modifier.height(12.dp))
         when {
             loading -> PosterGridSkeleton(Modifier.weight(1f))
-            results.isEmpty() -> Empty("Tidak ditemukan")
+            results.isEmpty() -> Box(Modifier.weight(1f)) { Empty("Tidak ditemukan") }
             else -> LazyVerticalGrid(GridCells.Adaptive(104.dp), Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 items(results) { PosterCard(it) { open(it.id) } }
             }
         }
-        Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            OutlinedButton({ if (page > 0) page-- }, enabled = page > 0) { Text("Sebelumnya") }
-            Text("Hal. ${page + 1}", fontSize = 12.sp)
-            OutlinedButton({ page++ }, enabled = results.isNotEmpty()) { Text("Berikutnya") }
-        }
+        PagerBar("Hal. ${page + 1}", page > 0, hasNext, { page-- }, { page++ })
+    }
+}
+
+/** Tombol halaman: hanya tampil kalau memang ada halaman sebelumnya / berikutnya. */
+@Composable
+fun PagerBar(label: String, hasPrev: Boolean, hasNext: Boolean, onPrev: () -> Unit, onNext: () -> Unit) {
+    if (!hasPrev && !hasNext) return
+    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+        if (hasPrev) OutlinedButton(onPrev) { Text("Sebelumnya") } else Spacer(Modifier.width(1.dp))
+        Text(label, fontSize = 12.sp)
+        if (hasNext) OutlinedButton(onNext) { Text("Berikutnya") } else Spacer(Modifier.width(1.dp))
     }
 }

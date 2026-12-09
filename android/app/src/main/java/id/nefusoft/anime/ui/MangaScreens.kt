@@ -48,6 +48,7 @@ fun MangaHomeScreen(open: (String) -> Unit) {
     var data by remember { mutableStateOf(mangaCache) }
     var results by remember { mutableStateOf<List<MangaItem>>(emptyList()) }
     var loading by remember { mutableStateOf(false) }
+    var hasNext by remember { mutableStateOf(false) }
     val browsing = q.isNotBlank() || genre.isNotEmpty() || format.isNotEmpty()
 
     LaunchedEffect(Unit) {
@@ -63,10 +64,12 @@ fun MangaHomeScreen(open: (String) -> Unit) {
     LaunchedEffect(q, genre, format) { page = 1 }
     LaunchedEffect(q, genre, format, page) {
         if (!browsing) return@LaunchedEffect
-        loading = true
+        loading = true; hasNext = false
         if (q.isNotBlank()) delay(400)
-        results = if (q.isNotBlank()) MangaApi.search(q, page) else MangaApi.filter(genre, format, page)
+        suspend fun load(p: Int) = if (q.isNotBlank()) MangaApi.search(q, p) else MangaApi.filter(genre, format, p)
+        results = load(page)
         loading = false
+        hasNext = load(page + 1).isNotEmpty() // intip halaman berikutnya
     }
 
     Column(Modifier.fillMaxSize()) {
@@ -81,15 +84,11 @@ fun MangaHomeScreen(open: (String) -> Unit) {
         when {
             browsing -> Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
                 Spacer(Modifier.height(8.dp))
-                if (loading) PosterGridSkeleton(Modifier.weight(1f)) else if (results.isEmpty()) Empty("Tidak ditemukan") else LazyVerticalGrid(GridCells.Adaptive(104.dp), Modifier.weight(1f),
+                if (loading) PosterGridSkeleton(Modifier.weight(1f)) else if (results.isEmpty()) Box(Modifier.weight(1f)) { Empty("Tidak ditemukan") } else LazyVerticalGrid(GridCells.Adaptive(104.dp), Modifier.weight(1f),
                     horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     items(results) { CoverCard(it.title, it.img, it.type, it.chapter) { open(it.slug) } }
                 }
-                Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    OutlinedButton({ if (page > 1) page-- }, enabled = page > 1) { Text("Sebelumnya") }
-                    Text("Hal. $page", fontSize = 12.sp)
-                    OutlinedButton({ page++ }, enabled = results.size >= 10) { Text("Berikutnya") }
-                }
+                PagerBar("Hal. $page", page > 1, hasNext, { page-- }, { page++ })
             }
             d == null -> HomeSkeleton()
             else -> LazyColumn(contentPadding = PaddingValues(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {

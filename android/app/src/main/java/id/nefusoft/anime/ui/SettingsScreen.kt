@@ -93,14 +93,6 @@ fun NotificationSettings(ctx: Context) {
         key(tick) { Text("Terakhir dicek: " + if (last == 0L) "belum pernah" else java.text.SimpleDateFormat("dd MMM HH:mm:ss", java.util.Locale("id")).format(java.util.Date(last)),
             fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Gold, modifier = Modifier.padding(top = 10.dp)) }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
-            OutlinedButton({
-                scope.launch {
-                    checking = true
-                    val ups = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { UpdateChecker.check(ctx) }
-                    Notifier.show(ctx, ups); checking = false; tick++
-                    Toast.makeText(ctx, if (ups.isEmpty()) "Selesai: belum ada pembaruan baru" else "${ups.size} pembaruan baru!", Toast.LENGTH_LONG).show()
-                }
-            }, enabled = !checking) { Text(if (checking) "Memeriksa…" else "Cek sekarang") }
             OutlinedButton({ Notifier.show(ctx, listOf(Update(NotifPrefs.ANIME, "Tes notifikasi", "Notifikasi NefuSoft berfungsi"))) }) { Text("Tes notifikasi") }
         }
         OutlinedButton({

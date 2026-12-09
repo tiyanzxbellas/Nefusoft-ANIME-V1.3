@@ -58,6 +58,7 @@ fun DonghuaHomeScreen(open: (String) -> Unit) {
     var homeError by remember { mutableStateOf<String?>(null) }
     var results by remember { mutableStateOf<List<DCard>>(emptyList()) }
     var loading by remember { mutableStateOf(false) }
+    var hasNext by remember { mutableStateOf(false) }
     var retry by remember { mutableIntStateOf(0) }
     val browsing = q.isNotBlank() || genre.isNotEmpty() || category.isNotEmpty()
 
@@ -78,10 +79,12 @@ fun DonghuaHomeScreen(open: (String) -> Unit) {
     LaunchedEffect(q, genre, category) { page = 1 }
     LaunchedEffect(q, genre, category, page) {
         if (!browsing) return@LaunchedEffect
-        loading = true
+        loading = true; hasNext = false
         if (q.isNotBlank()) delay(500)
-        results = runCatching { DonghuaApi.archive(DonghuaApi.browsePath(page, q, genre, category)) }.getOrDefault(emptyList())
+        suspend fun load(p: Int): List<DCard> = runCatching { DonghuaApi.archive(DonghuaApi.browsePath(p, q, genre, category)) }.getOrDefault(emptyList())
+        results = load(page)
         loading = false
+        hasNext = load(page + 1).isNotEmpty() // intip halaman berikutnya
     }
 
     Column(Modifier.fillMaxSize()) {
@@ -98,15 +101,11 @@ fun DonghuaHomeScreen(open: (String) -> Unit) {
         when {
             browsing -> Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
                 Spacer(Modifier.height(8.dp))
-                if (loading) PosterGridSkeleton(Modifier.weight(1f)) else if (results.isEmpty()) Empty("Tidak ditemukan") else LazyVerticalGrid(GridCells.Adaptive(104.dp), Modifier.weight(1f),
+                if (loading) PosterGridSkeleton(Modifier.weight(1f)) else if (results.isEmpty()) Box(Modifier.weight(1f)) { Empty("Tidak ditemukan") } else LazyVerticalGrid(GridCells.Adaptive(104.dp), Modifier.weight(1f),
                     horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     items(results) { CoverCard(it.title, it.poster, it.sub, it.status) { open(it.url) } }
                 }
-                Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    OutlinedButton({ if (page > 1) page-- }, enabled = page > 1) { Text("Sebelumnya") }
-                    Text("Hal. $page", fontSize = 12.sp)
-                    OutlinedButton({ page++ }, enabled = results.isNotEmpty()) { Text("Berikutnya") }
-                }
+                PagerBar("Hal. $page", page > 1, hasNext, { page-- }, { page++ })
             }
             h == null -> if (homeError != null) Column(Modifier.fillMaxSize().padding(24.dp), Arrangement.Center, Alignment.CenterHorizontally) {
                 Text("Gagal Memuat Donghua", fontWeight = FontWeight.Black)
