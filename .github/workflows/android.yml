@@ -30,19 +30,19 @@ jobs:
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           set +e
-          gradle assembleDebug --no-daemon 2>&1 | tee build.log
+          gradle assembleRelease --no-daemon 2>&1 | tee build.log
           code=${PIPESTATUS[0]}
           if [ $code -ne 0 ]; then
             grep -E "^e: |error:|What went wrong" -A2 build.log | head -40 | while IFS= read -r l; do echo "::error::${l:0:400}"; done
           fi
           exit $code
       - uses: actions/upload-artifact@v4
-        with: { name: NefusoftAnime-debug-apk, path: android/app/build/outputs/apk/debug/*.apk }
+        with: { name: NefusoftAnime-release-apk, path: android/app/build/outputs/apk/release/*.apk }
       - name: Publish ke Releases
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp android/app/build/outputs/apk/debug/app-debug.apk NefusoftAnime.apk
+          cp android/app/build/outputs/apk/release/app-release.apk NefusoftAnime.apk
           gh release delete android-latest --cleanup-tag -y || true
           echo "1.3.${{ github.run_number }}" > version.txt
           gh release create android-latest NefusoftAnime.apk version.txt --target "$GITHUB_SHA" --title "NefuSoft Anime v1.3.${{ github.run_number }} (Android)" --notes "versionName=1.3.${{ github.run_number }} | APK langsung install. Build dari commit $GITHUB_SHA" --latest
