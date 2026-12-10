@@ -82,7 +82,7 @@ fun DownloadsScreen(play: (String) -> Unit) {
         else MotionColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             items(items, key = { it.id }) { d ->
                 val done = d.status == Downloads.DONE
-                Row(Modifier.motionScroll().fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(GlassFill)
+                Row(Modifier.batchReveal("dl-${d.id}").fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(GlassFill)
                     .clickable(enabled = done && File(d.file).exists()) { play(d.id) }.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box {
                         AsyncImage(d.poster, null, Modifier.width(64.dp).aspectRatio(2f / 3f).clip(RoundedCornerShape(8.dp)), contentScale = ContentScale.Crop)

@@ -159,7 +159,7 @@ fun MangaDetailScreen(slug: String, openChapter: (String) -> Unit) {
             OutlinedTextField(search, { search = it }, Modifier.fillMaxWidth(), placeholder = { Text("Cari nomor chapter") }, singleLine = true)
         } }
         items(chapters) { ch ->
-            Row(Modifier.motionScroll().padding(horizontal = 16.dp).fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(GlassFill).clickable { openChapter(ch.id) }.padding(14.dp)) {
+            Row(Modifier.batchReveal("ch-${ch.id}").padding(horizontal = 16.dp).fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(GlassFill).clickable { openChapter(ch.id) }.padding(14.dp)) {
                 Text("Chapter ${ch.label}", fontWeight = FontWeight.Bold, fontSize = 13.sp)
             }
         }

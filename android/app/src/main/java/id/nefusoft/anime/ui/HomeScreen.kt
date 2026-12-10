@@ -84,7 +84,7 @@ fun HomeScreen(open: (String) -> Unit, seeAll: (String) -> Unit) {
         if (today.isNotEmpty()) item { Row2("Anime hari ini", "Today", today.take(15), open) { seeAll("schedule") } }
         item { Column(Modifier.padding(horizontal = 16.dp)) { SectionTitle("Anime populer sepanjang waktu") } }
         itemsIndexed(popular.take(10)) { i, a ->
-            Row(Modifier.motionScroll().padding(horizontal = 16.dp).fillMaxWidth().height(96.dp).clip(RoundedCornerShape(16.dp))
+            Row(Modifier.batchReveal("pop-${a.id}").padding(horizontal = 16.dp).fillMaxWidth().height(96.dp).clip(RoundedCornerShape(16.dp))
                 .background(if (i < 3) Brush.horizontalGradient(listOf(Gold.copy(alpha = .2f), CardBg)) else Brush.horizontalGradient(listOf(CardBg, CardBg)))
                 .clickable { open(a.id) }.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("${i + 1}", fontSize = 32.sp, fontWeight = FontWeight.Black, color = if (i < 3) Gold else Color.White.copy(alpha = .3f), modifier = Modifier.width(48.dp))
