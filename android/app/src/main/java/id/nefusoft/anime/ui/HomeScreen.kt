@@ -58,7 +58,7 @@ fun HomeScreen(open: (String) -> Unit, seeAll: (String) -> Unit) {
     val today = (schedule[todayKey()] ?: emptyList()).filter { it.status == "ONGOING" }
     val hero = today.ifEmpty { ongoing.take(5) }
 
-    RevealColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+    MotionColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
         if (hero.isNotEmpty()) item {
             val pager = rememberPagerState { hero.size }
             LaunchedEffect(hero.size) { while (true) { delay(6000); pager.animateScrollToPage((pager.currentPage + 1) % hero.size) } }
@@ -84,7 +84,7 @@ fun HomeScreen(open: (String) -> Unit, seeAll: (String) -> Unit) {
         if (today.isNotEmpty()) item { Row2("Anime hari ini", "Today", today.take(15), open) { seeAll("schedule") } }
         item { Column(Modifier.padding(horizontal = 16.dp)) { SectionTitle("Anime populer sepanjang waktu") } }
         itemsIndexed(popular.take(10)) { i, a ->
-            Row(Modifier.scrollReveal("pop-${a.id}").padding(horizontal = 16.dp).fillMaxWidth().height(96.dp).clip(RoundedCornerShape(16.dp))
+            Row(Modifier.motionScroll().padding(horizontal = 16.dp).fillMaxWidth().height(96.dp).clip(RoundedCornerShape(16.dp))
                 .background(if (i < 3) Brush.horizontalGradient(listOf(Gold.copy(alpha = .2f), CardBg)) else Brush.horizontalGradient(listOf(CardBg, CardBg)))
                 .clickable { open(a.id) }.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("${i + 1}", fontSize = 32.sp, fontWeight = FontWeight.Black, color = if (i < 3) Gold else Color.White.copy(alpha = .3f), modifier = Modifier.width(48.dp))
@@ -109,7 +109,7 @@ private fun Row2(title: String, tag: String, list: List<Anime>, open: (String) -
                 androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Default.ChevronRight, null, tint = Color.White, modifier = Modifier.size(20.dp))
             }
         }
-        LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        MotionRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             items(list) { PosterCard(it, Modifier.width(108.dp)) { open(it.id) } }
         }
     }

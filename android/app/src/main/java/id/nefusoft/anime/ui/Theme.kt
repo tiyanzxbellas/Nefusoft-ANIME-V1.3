@@ -41,7 +41,7 @@ fun Badge(text: String, modifier: Modifier = Modifier) {
 
 @Composable
 fun PosterCard(a: Anime, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Column(modifier.scrollReveal(a.id).clickable(onClick = onClick), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(modifier.motionScroll().clickable(onClick = onClick), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Box {
             ShimmerImage(a.poster, a.title, Modifier.fillMaxWidth().aspectRatio(2f / 3f).clip(RoundedCornerShape(12.dp)))
             Badge(a.type.ifEmpty { a.status }, Modifier.align(Alignment.TopStart).padding(6.dp))
@@ -67,7 +67,7 @@ fun Empty(text: String) = Box(Modifier.fillMaxSize().padding(32.dp), Alignment.C
 /** Kartu poster umum (Manga & Donghua). */
 @Composable
 fun CoverCard(title: String, img: String, badge: String, sub: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Column(modifier.scrollReveal(title + img).clickable(onClick = onClick), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+    Column(modifier.motionScroll().clickable(onClick = onClick), verticalArrangement = Arrangement.spacedBy(5.dp)) {
         Box {
             ShimmerImage(img, title, Modifier.fillMaxWidth().aspectRatio(2f / 3f).clip(RoundedCornerShape(12.dp)))
             Badge(badge, Modifier.align(Alignment.TopStart).padding(6.dp))
