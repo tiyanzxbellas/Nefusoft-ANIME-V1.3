@@ -297,7 +297,7 @@ fun ThinSeekBar(progress: Float, onChange: (Float) -> Unit, onFinish: (Float) ->
     val change by rememberUpdatedState(onChange)
     val finish by rememberUpdatedState(onFinish)
     val p = progress.coerceIn(0f, 1f)
-    Box(modifier.fillMaxWidth().height(28.dp).onSizeChanged { width = it.width.toFloat().coerceAtLeast(1f) }
+    Box(modifier.fillMaxWidth().height(24.dp).onSizeChanged { width = it.width.toFloat().coerceAtLeast(1f) }
         .pointerInput(Unit) { detectTapGestures { o -> val f = (o.x / width).coerceIn(0f, 1f); change(f); finish(f) } }
         .pointerInput(Unit) {
             var last = 0f
@@ -306,9 +306,12 @@ fun ThinSeekBar(progress: Float, onChange: (Float) -> Unit, onFinish: (Float) ->
                 onDragEnd = { finish(last) }, onDragCancel = { finish(last) },
             ) { c, _ -> last = (c.position.x / width).coerceIn(0f, 1f); change(last) }
         }) {
-        Box(Modifier.align(Alignment.Center).fillMaxWidth().height(3.dp).clip(CircleShape).background(Color.White.copy(alpha = .3f)))
-        Box(Modifier.align(Alignment.CenterStart).fillMaxWidth(p).height(3.dp).clip(CircleShape).background(Gold))
-        Box(Modifier.align(Alignment.CenterStart).offset { IntOffset((width * p).toInt() - 6.dp.roundToPx(), 0) }.size(12.dp).clip(CircleShape).background(Gold))
+        // garis & titik ditaruh di bagian BAWAH area sentuh, supaya dekat dengan angka waktu di bawahnya
+        Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 2.dp).fillMaxWidth().height(12.dp)) {
+            Box(Modifier.align(Alignment.Center).fillMaxWidth().height(3.dp).clip(CircleShape).background(Color.White.copy(alpha = .3f)))
+            Box(Modifier.align(Alignment.CenterStart).fillMaxWidth(p).height(3.dp).clip(CircleShape).background(Gold))
+            Box(Modifier.align(Alignment.CenterStart).offset { IntOffset((width * p).toInt() - 6.dp.roundToPx(), 0) }.size(12.dp).clip(CircleShape).background(Gold))
+        }
     }
 }
 
@@ -421,15 +424,15 @@ fun VideoPlayer(
                 Icon(Icons.Default.FastForward, null, tint = Gold, modifier = Modifier.size(14.dp)); Spacer(Modifier.width(6.dp))
                 Text(if (skipIntro) "Lompat Intro" else "Lompat Outro", fontSize = 11.sp, fontWeight = FontWeight.Black, color = Gold)
             }
-            Column(Modifier.align(Alignment.BottomCenter).padding(horizontal = 12.dp)) {
+            Column(Modifier.align(Alignment.BottomCenter).padding(start = 12.dp, end = 12.dp, bottom = 4.dp)) {
                 ThinSeekBar(seeking ?: if (dur > 0) pos.toFloat() / dur else 0f,
                     onChange = { seeking = it; pos = (it * dur).toLong() },
                     onFinish = { player.seekTo((it * dur).toLong()); seeking = null })
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().height(30.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text("${fmt(pos)} / ${fmt(dur)}", fontSize = 11.sp, color = Color.White)
                     Spacer(Modifier.weight(1f))
                     Box {
-                        TextButton({ speedMenu = true }) { Text("${speed}x", color = Gold, fontSize = 12.sp) }
+                        TextButton({ speedMenu = true }, Modifier.height(30.dp), contentPadding = PaddingValues(horizontal = 10.dp)) { Text("${speed}x", color = Gold, fontSize = 12.sp) }
                         DropdownMenu(speedMenu, { speedMenu = false }) {
                             listOf(0.5f, 1f, 1.25f, 2f).forEach { s ->
                                 DropdownMenuItem({ Text("${s}x", color = if (s == speed) Gold else Color.Unspecified) }, { speed = s; player.setPlaybackSpeed(s); speedMenu = false })
@@ -437,12 +440,12 @@ fun VideoPlayer(
                         }
                     }
                     Box {
-                        TextButton({ qualityMenu = true }) { Text(server?.quality?.ifEmpty { "AUTO" } ?: "AUTO", color = Gold, fontSize = 12.sp) }
+                        TextButton({ qualityMenu = true }, Modifier.height(30.dp), contentPadding = PaddingValues(horizontal = 10.dp)) { Text(server?.quality?.ifEmpty { "AUTO" } ?: "AUTO", color = Gold, fontSize = 12.sp) }
                         DropdownMenu(qualityMenu, { qualityMenu = false }) {
                             servers.forEach { s -> DropdownMenuItem({ Text(s.quality.ifEmpty { s.type } + if (s.isDirect()) "" else " (embed)", color = if (s == server) Gold else Color.Unspecified) }, { onSelect(s); qualityMenu = false }) }
                         }
                     }
-                    IconButton(onFullscreen) { Icon(if (fullscreen) Icons.Default.FullscreenExit else Icons.Default.Fullscreen, "Layar penuh", tint = Color.White) }
+                    IconButton(onFullscreen, Modifier.size(30.dp)) { Icon(if (fullscreen) Icons.Default.FullscreenExit else Icons.Default.Fullscreen, "Layar penuh", tint = Color.White) }
                 }
             }
         }
