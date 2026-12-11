@@ -126,11 +126,11 @@ fun HistoryScreen(ctx: Context, open: (String, String) -> Unit) {
                         }
                         IconButton({ Store.removeAnimeHistory(ctx, animeId); groups = load() }) { Icon(Icons.Default.Delete, "Hapus", tint = Color(0x99FFFFFF)) }
                     }
-                    androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    MotionRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         items(sorted, key = { it.optString("episode_index") }) { h ->
                             val dur = h.optDouble("duration", 0.0); val cur = h.optDouble("current_time", 0.0)
                             val pct = if (dur > 0) (cur / dur).coerceIn(0.0, 1.0) else 0.0
-                            Column(Modifier.width(230.dp).clip(RoundedCornerShape(14.dp)).background(Bg)
+                            Column(Modifier.batchReveal("hep-$animeId-${h.optString("episode_index")}").width(230.dp).clip(RoundedCornerShape(14.dp)).background(Bg)
                                 .clickable { open(animeId, h.optString("episode_id")) }.padding(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(10.dp)).background(GlassFill)) {
                                     AsyncImage(h.optString("anime_cover").ifEmpty { h.optString("anime_image") }, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, alpha = .75f)

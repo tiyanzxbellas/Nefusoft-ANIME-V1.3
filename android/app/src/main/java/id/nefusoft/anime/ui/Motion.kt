@@ -37,7 +37,7 @@ import kotlinx.coroutines.launch
  *   awal   : opacity 0, blur 12, y +30
  *   onEnter (top 85%)  : -> opacity 1, blur 0, y 0   | durasi 0.8s, stagger 0.15s, ease power2.out
  *   onLeaveBack        : -> opacity 0, blur 12, y 30 | durasi 0.4s, stagger 0.05s
- *   once: false (berulang). Item yang masuk bersamaan dalam jendela singkat dikelompokkan (batch).
+ *   once: false (berulang) dan DUA ARAH (onEnter, onLeave, onEnterBack, onLeaveBack). Item yang masuk bersamaan dikelompokkan (batch).
  * Ringan: posisi item hanya dibandingkan dengan garis pemicu; state berubah HANYA saat melewati garis,
  * bukan di setiap frame scroll. Blur hanya aktif pada item yang sedang beranimasi.
  * Pengaman scroll cepat: batch terlalu besar langsung ditampilkan tanpa animasi.
@@ -49,10 +49,10 @@ class RevealItem {
     val anim = Animatable(0f)
     var inside: Boolean? = null
     var want = false
+    var dir = 1f // +1: masuk/keluar lewat sisi bawah/kanan, -1: lewat sisi atas/kiri
 }
 
-class RevealBatcher(private val scope: CoroutineScope) {
-    val entered = HashSet<Any>()
+class RevealBatcher(private val scope: CoroutineScope, val horizontal: Boolean = false) {
     private val enterQ = ArrayList<RevealItem>()
     private val leaveQ = ArrayList<RevealItem>()
     private var enterScheduled = false
@@ -101,34 +101,38 @@ class RevealBatcher(private val scope: CoroutineScope) {
 
 val LocalRevealBatcher = compositionLocalOf<RevealBatcher?> { null }
 
+/**
+ * Dua arah (bolak-balik): zona aktif = antara 15% dan 85% layar (start "top 85%" / end "bottom 15%").
+ * Item yang MASUK zona dari sisi mana pun (scroll ke bawah/atas, kiri/kanan) beranimasi muncul;
+ * item yang KELUAR zona dari sisi mana pun beranimasi hilang. Berulang tiap kali (once: false).
+ * Arah gerak mengikuti sisi asalnya (masuk dari atas = turun dari atas, dari bawah = naik dari bawah).
+ */
+@Suppress("UNUSED_PARAMETER")
 fun Modifier.batchReveal(key: Any): Modifier = composed {
     val batcher = LocalRevealBatcher.current ?: return@composed this
     val cfg = LocalConfiguration.current
     val density = LocalDensity.current
-    val trigger = with(density) { cfg.screenHeightDp.dp.toPx() } * 0.88f // setara "top 85%"
-    val scope = rememberCoroutineScope()
+    val horizontal = batcher.horizontal
+    val viewport = with(density) { (if (horizontal) cfg.screenWidthDp else cfg.screenHeightDp).dp.toPx() }
     val item = remember { RevealItem() }
     this
         .onGloballyPositioned { c ->
-            val nowInside = c.positionInWindow().y < trigger
+            val p = c.positionInWindow()
+            val start = if (horizontal) p.x else p.y
+            val end = start + if (horizontal) c.size.width else c.size.height
+            val nowInside = start < viewport * 0.85f && end > viewport * 0.15f
             if (item.inside != nowInside) {
-                val firstCheck = item.inside == null
                 item.inside = nowInside
-                if (nowInside) {
-                    item.want = true
-                    if (firstCheck && key in batcher.entered) scope.launch { item.anim.snapTo(1f) } // sudah pernah tampil & masih di atas garis
-                    else { batcher.entered.add(key); batcher.enter(item) }
-                } else {
-                    batcher.entered.remove(key)
-                    item.want = false
-                    if (item.anim.value > 0f) batcher.leave(item)
-                }
+                item.dir = if ((start + end) / 2f > viewport / 2f) 1f else -1f
+                if (nowInside) batcher.enter(item)
+                else if (item.anim.value > 0f) batcher.leave(item)
             }
         }
         .graphicsLayer {
             val v = item.anim.value
             alpha = v
-            translationY = (1f - v) * 30.dp.toPx()
+            val off = (1f - v) * 30.dp.toPx() * item.dir
+            if (horizontal) translationX = off else translationY = off
             val r = ((1f - v) * 12.dp.toPx()).toInt().toFloat() // blur 12 -> 0, hanya saat beranimasi
             renderEffect = if (canBlur && v > 0f && v < 0.98f && r >= 1f) BlurEffect(r, r, TileMode.Decal) else null
         }
@@ -172,7 +176,7 @@ fun MotionRow(
     content: LazyListScope.() -> Unit,
 ) {
     val scope = rememberCoroutineScope()
-    val batcher = remember { RevealBatcher(scope) }
+    val batcher = remember { RevealBatcher(scope, horizontal = true) }
     CompositionLocalProvider(LocalRevealBatcher provides batcher) {
         LazyRow(modifier, contentPadding = contentPadding, horizontalArrangement = horizontalArrangement, content = content)
     }
