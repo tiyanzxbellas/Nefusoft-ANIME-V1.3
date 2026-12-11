@@ -45,16 +45,9 @@ import id.nefusoft.anime.download.Downloads
 import kotlinx.coroutines.delay
 import java.io.File
 
-private fun clockSec(sec: Double): String {
-    val t = sec.toLong().coerceAtLeast(0); val h = t / 3600; val m = (t % 3600) / 60; val s = t % 60
-    return if (h > 0) "%d:%02d:%02d".format(h, m, s) else "%02d:%02d".format(m, s)
-}
+private fun clockSec(sec: Double): String = id.nefusoft.anime.RustBridge.clock(sec)
 
-private fun size(b: Long): String = when {
-    b >= 1_000_000_000 -> "%.2f GB".format(b / 1e9)
-    b >= 1_000_000 -> "%.1f MB".format(b / 1e6)
-    else -> "%d KB".format(b / 1000)
-}
+private fun size(b: Long): String = id.nefusoft.anime.RustBridge.size(b)
 
 @Composable
 fun DownloadsScreen(play: (String) -> Unit) {

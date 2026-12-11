@@ -103,10 +103,7 @@ fun FavoritesScreen(ctx: Context, open: (String) -> Unit) {
     }
 }
 
-private fun clock(sec: Double): String {
-    val t = sec.toLong().coerceAtLeast(0); val h = t / 3600; val m = (t % 3600) / 60; val ss = t % 60
-    return if (h > 0) "%d:%02d:%02d".format(h, m, ss) else "%02d:%02d".format(m, ss)
-}
+private fun clock(sec: Double): String = id.nefusoft.anime.RustBridge.clock(sec)
 
 @Composable
 fun HistoryScreen(ctx: Context, open: (String, String) -> Unit) {
