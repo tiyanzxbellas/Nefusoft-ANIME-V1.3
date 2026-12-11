@@ -9,4 +9,3 @@
 -dontwarn org.openjsse.**
 -dontwarn kotlin.Metadata
 -keep class id.nefusoft.anime.RustBridge { *; }
--keep class id.nefusoft.anime.RustBridge { *; }

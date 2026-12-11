@@ -1,23 +1,27 @@
 package id.nefusoft.anime
 
-/** Jembatan Kotlin -> Rust (libnefusoft_rust.so). Kalau library tidak ada, otomatis pakai versi Kotlin (tidak crash). */
+/** Jembatan Kotlin -> Rust (JNI). Kalau pustaka Rust gagal dimuat, otomatis pakai cadangan Kotlin. */
 object RustBridge {
-    private val loaded: Boolean = runCatching { System.loadLibrary("nefusoft_rust") }.isSuccess
+    private val loaded = runCatching { System.loadLibrary("nefusoft_rs") }.isSuccess
 
-    @JvmStatic external fun nativeSafeFileName(input: String): String
-    @JvmStatic external fun nativeHumanSize(bytes: Long): String
+    // Catatan: sengaja public (bukan internal) agar nama fungsi JNI tidak diubah kompilator.
+    @JvmStatic external fun nSize(bytes: Long): String
+    @JvmStatic external fun nClock(seconds: Double): String
 
-    fun safeFileName(input: String): String {
-        if (loaded) runCatching { return nativeSafeFileName(input) }
-        return input.replace(Regex("[\\\\/:*?\"<>|]"), " ").trim().ifEmpty { "NefuSoft" }
+    fun size(bytes: Long): String =
+        (if (loaded) runCatching { nSize(bytes) }.getOrNull() else null) ?: fallbackSize(bytes)
+
+    fun clock(seconds: Double): String =
+        (if (loaded) runCatching { nClock(seconds) }.getOrNull() else null) ?: fallbackClock(seconds)
+
+    private fun fallbackSize(b: Long): String = when {
+        b >= 1_000_000_000 -> "%.2f GB".format(b / 1e9)
+        b >= 1_000_000 -> "%.1f MB".format(b / 1e6)
+        else -> "%d KB".format(b / 1000)
     }
 
-    fun humanSize(bytes: Long): String {
-        if (loaded) runCatching { return nativeHumanSize(bytes) }
-        return when {
-            bytes >= 1_000_000_000 -> "%.2f GB".format(bytes / 1e9)
-            bytes >= 1_000_000 -> "%.1f MB".format(bytes / 1e6)
-            else -> "%d KB".format(bytes / 1000)
-        }
+    private fun fallbackClock(sec: Double): String {
+        val t = sec.toLong().coerceAtLeast(0); val h = t / 3600; val m = (t % 3600) / 60; val s = t % 60
+        return if (h > 0) "%d:%02d:%02d".format(h, m, s) else "%02d:%02d".format(m, s)
     }
 }

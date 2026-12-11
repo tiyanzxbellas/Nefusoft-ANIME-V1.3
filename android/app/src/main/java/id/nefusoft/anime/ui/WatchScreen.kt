@@ -75,7 +75,7 @@ private fun downloadEpisode(ctx: Context, s: Server, title: String, epNum: Strin
         (ctx as? Activity)?.requestPermissions(arrayOf(Manifest.permission.WRITE_EXTERNAL_STORAGE), 77)
         toast("Izinkan penyimpanan lalu tekan unduh lagi"); return
     }
-    val name = id.nefusoft.anime.RustBridge.safeFileName("$title - Episode $epNum (${s.quality})") + ".mp4"
+    val name = "$title - Episode $epNum (${s.quality}).mp4".replace(Regex("[\\\\/:*?\"<>|]"), "")
     runCatching {
         val req = DownloadManager.Request(Uri.parse(s.link)).setTitle(name).setDescription("NefuSoft Anime")
             .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)

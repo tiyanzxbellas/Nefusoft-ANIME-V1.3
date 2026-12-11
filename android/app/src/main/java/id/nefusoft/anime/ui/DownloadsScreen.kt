@@ -47,7 +47,52 @@ import java.io.File
 
 private fun clockSec(sec: Double): String = id.nefusoft.anime.RustBridge.clock(sec)
 
-private fun size(b: Long): String = id.nefusoft.anime.RustBridge.humanSize(b)
+private fun size(b: Long): String = id.nefusoft.anime.RustBridge.size(b)
+
+@Composable
+fun DownloadsScreen(play: (String) -> Unit) {
+    val ctx = LocalContext.current
+    var items by remember { mutableStateOf(Downloads.list(ctx)) }
+    var confirmDelete by remember { mutableStateOf<DownloadItem?>(null) }
+    var hist by remember { mutableStateOf(Store.history(ctx)) }
+    LaunchedEffect(Unit) {
+        val tried = HashSet<String>()
+        while (true) {
+            items = Downloads.list(ctx); hist = Store.history(ctx) // progres & posisi tonton hidup
+            // unduhan lama yang belum punya durasi: baca dari file (sekali per item)
+            items.filter { it.status == Downloads.DONE && it.duration == 0L && File(it.file).exists() && tried.add(it.id) }.forEach { d ->
+                val ms = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { Downloads.readDuration(d.file) }
+                if (ms > 0) Downloads.update(ctx, d.id) { it.copy(duration = ms) }
+            }
+            delay(1000)
+        }
+    }
+
+    Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
+        SectionTitle("Unduhan", "Tersimpan di aplikasi • bisa ditonton offline")
+        Spacer(Modifier.height(8.dp))
+        if (items.isEmpty()) Box(Modifier.weight(1f)) { Empty("Belum ada unduhan di aplikasi.\nPilih \"Di Aplikasi\" saat mengunduh episode.") }
+        else MotionColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            items(items, key = { it.id }) { d ->
+                val done = d.status == Downloads.DONE
+                Row(Modifier.batchReveal("dl-${d.id}").fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(GlassFill)
+                    .clickable(enabled = done && File(d.file).exists()) { play(d.id) }.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box {
+                        AsyncImage(d.poster, null, Modifier.width(64.dp).aspectRatio(2f / 3f).clip(RoundedCornerShape(8.dp)), contentScale = ContentScale.Crop)
+                        if (done) Icon(Icons.Default.PlayCircle, null, tint = Gold, modifier = Modifier.align(Alignment.Center).size(28.dp))
+                    }
+                    Column(Modifier.weight(1f).padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(d.title, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Text("Episode ${d.ep} • ${d.quality}", color = Gold, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        when (d.status) {
+                            Downloads.DOWNLOADING -> {
+                                val p = if (d.total > 0) (d.bytes.toFloat() / d.total).coerceIn(0f, 1f) else 0f
+                                if (d.total > 0) LinearProgressIndicator({ p }, Modifier.fillMaxWidth(), color = Gold) else LinearProgressIndicator(Modifier.fillMaxWidth(), color = Gold)
+                                Text("Mengunduh… ${size(d.bytes)}${if (d.total > 0) " / ${size(d.total)}" else ""}", fontSize = 10.sp, color = Color.White.copy(alpha = .6f))
+                            }
+                            Downloads.FAILED -> Text("Gagal • ${size(d.bytes)} terunduh", fontSize = 10.sp, color = MaterialTheme.colorScheme.error)
+                            else -> {
+                                val h = hist.firstOrNull { it.optString("anime_id") == d.animeId && it.optString("episode_index") == d.ep }
                                 val durSec = if (d.duration > 0) d.duration / 1000.0 else (h?.optDouble("duration", 0.0) ?: 0.0)
                                 val cur = h?.optDouble("current_time", 0.0) ?: 0.0
                                 val pct = if (durSec > 0) (cur / durSec).coerceIn(0.0, 1.0) else 0.0

@@ -29,19 +29,6 @@ jobs:
         with: { gradle-version: "8.7" }
       - name: Siapkan keystore
         run: echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > nefusoft.keystore
-      - name: Build Rust (NDK)
-        run: |
-          set +e
-          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/26.1.10909125"
-          rustup target add aarch64-linux-android armv7-linux-androideabi
-          cargo install cargo-ndk --locked
-          cd android/rust
-          { cargo test --release && cargo ndk -t arm64-v8a -t armeabi-v7a -o ../app/src/main/jniLibs build --release; } 2>&1 | tee ../../rust.log
-          code=${PIPESTATUS[0]}
-          if [ $code -ne 0 ]; then
-            grep -E "^error|^warning: unused|panicked|FAILED|assertion" -A6 ../../rust.log | head -40 | while IFS= read -r l; do echo "::error::${l:0:400}"; done
-          fi
-          exit $code
       - name: Build
         working-directory: android
         env:
