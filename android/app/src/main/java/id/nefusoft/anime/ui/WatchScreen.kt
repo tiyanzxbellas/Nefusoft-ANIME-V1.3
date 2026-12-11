@@ -136,14 +136,16 @@ fun WatchScreen(animeId: String, startEp: String?, activity: Activity, open: (St
 
     Box(Modifier.fillMaxSize().background(Bg)) {
         Column(Modifier.fillMaxSize()) {
+            PlayerCard(fullscreen) { pm ->
             VideoPlayer(
                 server = selected, servers = servers, onSelect = { selected = it }, startAt = startAt, fullscreen = fullscreen,
                 onFullscreen = { fullscreen = !fullscreen }, title = a.title, typeBadge = a.type, epKey = epId ?: "",
                 onProgress = { cur, dur -> if (dur > 0 && epId != null) Store.saveHistory(ctx, a, epId!!, epNum, cur, dur) },
                 onEnded = { if (autoNext) goNext() },
                 onToast = { toast = it },
-                modifier = if (fullscreen) Modifier.fillMaxSize() else Modifier.fillMaxWidth().aspectRatio(16f / 9f),
+                modifier = pm,
             )
+            }
             if (!fullscreen) MotionColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 // PILIH SERVER / RESOLUSI
                 if (servers.isNotEmpty()) item {
@@ -324,6 +326,7 @@ fun VideoPlayer(
     val progressCb by rememberUpdatedState(onProgress)
     var playing by remember { mutableStateOf(false) }
     var buffering by remember { mutableStateOf(false) }
+    var ready by remember { mutableStateOf(false) } // video sudah siap diputar (frame pertama)
     var pos by remember { mutableLongStateOf(0L) }
     var dur by remember { mutableLongStateOf(0L) }
     var seeking by remember { mutableStateOf<Float?>(null) }
@@ -346,6 +349,7 @@ fun VideoPlayer(
         val l = object : Player.Listener {
             override fun onPlaybackStateChanged(state: Int) {
                 buffering = state == Player.STATE_BUFFERING
+                if (state == Player.STATE_READY) ready = true
                 if (state == Player.STATE_ENDED) { saveNow(); endedCb() }
             }
             override fun onIsPlayingChanged(isPlaying: Boolean) { playing = isPlaying; if (isPlaying) userStarted.value = true }
@@ -364,6 +368,7 @@ fun VideoPlayer(
             // ganti kualitas di episode yang sama -> lanjut dari posisi sekarang (bukan ulang dari awal)
             val resume = if (loadedKey.value == epKey && player.currentPosition > 0) player.currentPosition else startAt
             val wasPlaying = loadedKey.value == epKey && player.playWhenReady
+            ready = false
             player.setMediaItem(MediaItem.fromUri(server.link)); player.prepare()
             if (resume > 5000) player.seekTo(resume)
             player.setPlaybackSpeed(speed)
@@ -383,12 +388,12 @@ fun VideoPlayer(
 
     Box(modifier.background(Color.Black).clickable { showControls = !showControls }) {
         AndroidView({ PlayerView(it).apply { this.player = player; useController = false } }, Modifier.fillMaxSize())
-        if (buffering && server?.isDirect() == true) CircularProgressIndicator(Modifier.align(Alignment.Center), color = Gold)
-        if (server == null) SkeletonBox(Modifier.fillMaxSize(), 0.dp)
+        if (server == null || (server.isDirect() && !ready && !userStarted.value)) LoadingOverlay(Modifier.fillMaxSize())
         else if (!server.isDirect()) Column(Modifier.align(Alignment.Center).padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text("Server ini berupa embed. Pilih server lain atau buka di browser.", fontSize = 12.sp, color = Color.White.copy(alpha = .7f), textAlign = TextAlign.Center)
             OutlinedButton({ openUrl(ctx, server.link) }, Modifier.padding(top = 8.dp)) { Text("Buka di browser") }
         }
+        if (buffering && userStarted.value) GoldSpinner(Modifier.align(Alignment.Center))
         if (showControls) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = .35f))) {
             Row(Modifier.align(Alignment.TopStart).padding(12.dp).fillMaxWidth(.85f), verticalAlignment = Alignment.CenterVertically) {
                 if (typeBadge.isNotEmpty()) Text(typeBadge.uppercase(), fontSize = 10.sp, fontWeight = FontWeight.Black, color = Color.Black,

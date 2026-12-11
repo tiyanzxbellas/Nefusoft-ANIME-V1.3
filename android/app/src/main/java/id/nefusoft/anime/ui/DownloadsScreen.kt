@@ -164,13 +164,15 @@ fun OfflinePlayerScreen(activity: Activity, id: String) {
 
     Box(Modifier.fillMaxSize().background(Bg)) {
         Column(Modifier.fillMaxSize()) {
+            PlayerCard(fullscreen) { pm ->
             VideoPlayer(
                 server = srv, servers = listOf(srv), onSelect = {}, startAt = startAt, fullscreen = fullscreen,
                 onFullscreen = { fullscreen = !fullscreen }, title = item.title, typeBadge = "OFFLINE", epKey = item.id,
                 onProgress = { cur, dur -> Store.saveHistory(ctx, anime, item.epId.ifEmpty { item.id }, item.ep, cur, dur) },
                 onEnded = { if (autoNext) goNext() }, onToast = { toast = it },
-                modifier = if (fullscreen) Modifier.fillMaxSize() else Modifier.fillMaxWidth().aspectRatio(16f / 9f),
+                modifier = pm,
             )
+            }
             if (!fullscreen) MotionColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 item {
                     Text(item.title, fontSize = 18.sp, fontWeight = FontWeight.Black)
