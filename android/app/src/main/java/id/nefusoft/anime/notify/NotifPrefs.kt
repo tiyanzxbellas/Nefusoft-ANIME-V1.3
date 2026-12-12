@@ -5,6 +5,7 @@ import android.content.Context
 /** Pengaturan notifikasi + penyimpanan "sudah pernah dilihat" per kategori. */
 object NotifPrefs {
     const val ANIME = "anime"; const val MANGA = "manga"; const val DONGHUA = "donghua"
+    const val APP = "app" // pembaruan versi aplikasi (tidak termasuk CATEGORIES: diperiksa terpisah)
     val CATEGORIES = listOf(ANIME, MANGA, DONGHUA)
     private fun p(c: Context) = c.getSharedPreferences("nefusoft_notif", Context.MODE_PRIVATE)
 

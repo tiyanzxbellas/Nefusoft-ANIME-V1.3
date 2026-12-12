@@ -6,7 +6,9 @@ import java.util.concurrent.TimeUnit
 
 class UpdateWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, params) {
     override suspend fun doWork(): Result {
-        Notifier.show(applicationContext, UpdateChecker.check(applicationContext))
+        val ups = UpdateChecker.check(applicationContext)
+        val app = runCatching { id.nefusoft.anime.update.AppUpdater.updateForNotification(applicationContext) }.getOrNull()
+        Notifier.show(applicationContext, if (app != null) ups + app else ups)
         return Result.success()
     }
 

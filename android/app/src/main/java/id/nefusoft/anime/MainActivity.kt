@@ -62,7 +62,15 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun App(activity: ComponentActivity, pendingRoute: androidx.compose.runtime.MutableState<String?>) {
     val nav = rememberNavController()
-    LaunchedEffect(pendingRoute.value) { pendingRoute.value?.let { r -> pendingRoute.value = null; runCatching { nav.navigate(r) } } }
+    LaunchedEffect(pendingRoute.value) {
+        pendingRoute.value?.let { r ->
+            pendingRoute.value = null
+            if (r == "update") id.nefusoft.anime.update.AppUpdater.check(activity, force = true) // dari notifikasi: tampilkan popup update
+            else runCatching { nav.navigate(r) }
+        }
+    }
+    LaunchedEffect(Unit) { if (id.nefusoft.anime.update.AppUpdater.shouldCheckOnLaunch(activity)) id.nefusoft.anime.update.AppUpdater.check(activity, force = false) }
+    UpdateDialogHost()
     val route = nav.currentBackStackEntryAsState().value?.destination?.route ?: "home"
     val watching = route.startsWith("anime/") || route.startsWith("manga/read") || route.startsWith("offline/")
     val open: (String) -> Unit = { nav.navigate("anime/$it") }

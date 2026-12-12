@@ -39,6 +39,7 @@ fun SettingsScreen(activity: ComponentActivity) {
             color = androidx.compose.ui.graphics.Color.White.copy(alpha = .4f), modifier = Modifier.padding(top = 4.dp))
         BackupSection(activity)
         NotificationSettings(activity)
+        AppUpdateSection()
     }
 }
 
@@ -84,7 +85,7 @@ fun NotificationSettings(ctx: Context) {
             Button({ go(android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, ctx.packageName)) },
                 colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = androidx.compose.ui.graphics.Color.Black)) { Text("Aktifkan notifikasi", fontWeight = FontWeight.Black) }
         }
-        listOf(NotifPrefs.ANIME to "Anime (episode & judul baru)", NotifPrefs.MANGA to "Manga (chapter baru)", NotifPrefs.DONGHUA to "Donghua (episode baru)")
+        listOf(NotifPrefs.ANIME to "Anime (episode & judul baru)", NotifPrefs.MANGA to "Manga (chapter baru)", NotifPrefs.DONGHUA to "Donghua (episode baru)", NotifPrefs.APP to "Pembaruan aplikasi (versi baru)")
             .forEach { (cat, label) ->
                 var on by remember { mutableStateOf(NotifPrefs.enabled(ctx, cat)) }
                 Column(Modifier.padding(top = 10.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(GlassFill)

@@ -18,13 +18,13 @@ data class Update(val category: String, val title: String, val text: String, val
 object Notifier {
     private fun channel(cat: String) = "updates_$cat"
     private fun label(cat: String) = when (cat) {
-        NotifPrefs.ANIME -> "Anime"; NotifPrefs.MANGA -> "Manga"; else -> "Donghua"
+        NotifPrefs.ANIME -> "Anime"; NotifPrefs.MANGA -> "Manga"; NotifPrefs.APP -> "Aplikasi"; else -> "Donghua"
     }
 
     fun createChannels(ctx: Context) {
         if (Build.VERSION.SDK_INT < 26) return
         val nm = ctx.getSystemService(NotificationManager::class.java)
-        NotifPrefs.CATEGORIES.forEach {
+        (NotifPrefs.CATEGORIES + NotifPrefs.APP).forEach {
             nm.createNotificationChannel(NotificationChannel(channel(it), "Pembaruan ${label(it)}", NotificationManager.IMPORTANCE_DEFAULT))
         }
     }
