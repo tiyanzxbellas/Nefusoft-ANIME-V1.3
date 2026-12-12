@@ -2,12 +2,13 @@ package id.nefusoft.anime.notify
 
 import android.content.Context
 import androidx.work.*
+import id.nefusoft.anime.update.AppUpdater
 import java.util.concurrent.TimeUnit
 
 class UpdateWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, params) {
     override suspend fun doWork(): Result {
         val ups = UpdateChecker.check(applicationContext)
-        val app = runCatching { id.nefusoft.anime.update.AppUpdater.updateForNotification(applicationContext) }.getOrNull()
+        val app = runCatching { AppUpdater.updateForNotification(applicationContext) }.getOrNull()
         Notifier.show(applicationContext, if (app != null) ups + app else ups)
         return Result.success()
     }

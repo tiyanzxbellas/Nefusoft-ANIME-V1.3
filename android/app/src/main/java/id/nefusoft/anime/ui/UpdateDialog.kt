@@ -56,7 +56,7 @@ fun UpdateDialogHost() {
         lifecycle.addObserver(o); onDispose { lifecycle.removeObserver(o) }
     }
 
-    val size = if (info.sizeBytes > 0) " (${RustBridge.humanSize(info.sizeBytes)})" else ""
+    val size = if (info.sizeBytes > 0) " (${RustBridge.size(info.sizeBytes)})" else ""
     AlertDialog(
         onDismissRequest = { if (phase != Phase.Downloading) close(phase == Phase.Ask) },
         containerColor = Color(0xFF1B1B21),
