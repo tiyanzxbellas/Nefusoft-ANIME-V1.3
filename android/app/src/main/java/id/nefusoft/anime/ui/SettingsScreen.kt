@@ -100,17 +100,24 @@ fun NotificationSettings(ctx: Context) {
         val last = NotifPrefs.lastCheck(ctx)
         key(tick) { Text("Terakhir dicek: " + if (last == 0L) "belum pernah" else java.text.SimpleDateFormat("dd MMM HH:mm:ss", java.util.Locale("id")).format(java.util.Date(last)),
             fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Gold, modifier = Modifier.padding(top = 10.dp)) }
+        // Tombol "Izinkan jalan di latar belakang" hanya tampil kalau izinnya BELUM aktif (dicek ulang tiap kembali ke aplikasi)
+        val pm = ctx.getSystemService(android.os.PowerManager::class.java)
+        var ignoring by remember { mutableStateOf(pm.isIgnoringBatteryOptimizations(ctx.packageName)) }
+        val lifecycle = androidx.compose.ui.platform.LocalLifecycleOwner.current.lifecycle
+        DisposableEffect(lifecycle) {
+            val o = androidx.lifecycle.LifecycleEventObserver { _, e ->
+                if (e == androidx.lifecycle.Lifecycle.Event.ON_RESUME) ignoring = pm.isIgnoringBatteryOptimizations(ctx.packageName)
+            }
+            lifecycle.addObserver(o); onDispose { lifecycle.removeObserver(o) }
+        }
         Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            OutlinedButton({ Notifier.show(ctx, listOf(Update(NotifPrefs.ANIME, "Tes notifikasi", "Notifikasi NefuSoft berfungsi"))) }, Modifier.weight(1f)) {
+            OutlinedButton({ Notifier.show(ctx, listOf(Update(NotifPrefs.ANIME, "Tes notifikasi", "Notifikasi NefuSoft berfungsi"))) },
+                if (ignoring) Modifier else Modifier.weight(1f)) {
                 Text("Tes notifikasi", fontSize = 12.sp, textAlign = TextAlign.Center)
             }
-            OutlinedButton({
-                val pm = ctx.getSystemService(android.os.PowerManager::class.java)
-                if (pm.isIgnoringBatteryOptimizations(ctx.packageName)) Toast.makeText(ctx, "Sudah diizinkan berjalan di latar belakang", Toast.LENGTH_SHORT).show()
-                else go(android.content.Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, android.net.Uri.parse("package:${ctx.packageName}")))
+            if (!ignoring) OutlinedButton({
+                go(android.content.Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, android.net.Uri.parse("package:${ctx.packageName}")))
             }, Modifier.weight(1f)) { Text("Izinkan jalan di latar belakang", fontSize = 12.sp, textAlign = TextAlign.Center, lineHeight = 15.sp) }
         }
-        Text("Dicek otomatis tiap ±15 menit (minimum Android) dan setiap aplikasi dibuka. Pengecekan pertama hanya menyimpan data awal. Di HP Xiaomi/Oppo/Vivo/Samsung, izinkan aplikasi jalan di latar belakang agar tidak tertunda.",
-            fontSize = 10.sp, color = dim, modifier = Modifier.padding(top = 6.dp))
     }
 }
