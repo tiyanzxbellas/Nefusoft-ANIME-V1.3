@@ -12,7 +12,7 @@ import java.net.URLEncoder
 data class Anime(
     val id: String, val title: String, val poster: String, val cover: String,
     val status: String, val type: String, val synopsis: String = "", val genre: String = "", val time: String = "",
-    val synonyms: String = "", val airedStart: String = "", val favorites: String = "", val studio: String = "", val year: String = "", val day: String = "",
+    val synonyms: String = "", val airedStart: String = "", val favorites: String = "", val studio: String = "", val year: String = "", val day: String = "", val keyTime: String = "",
 )
 data class Episode(val id: String, val index: String)
 data class Server(val link: String, val quality: String, val type: String)
@@ -34,7 +34,7 @@ object Api {
         cover = optString("image_cover").ifEmpty { optString("image_poster") },
         status = optString("status"), type = optString("type"),
         synopsis = optString("synopsis"), genre = optString("genre"), time = optString("time"),
-        synonyms = optString("synonyms"), airedStart = optString("aired_start"), favorites = optString("favorites"),
+        synonyms = optString("synonyms"), airedStart = optString("aired_start"), keyTime = optString("key_time"), favorites = optString("favorites"),
         studio = optString("studio"), year = optString("year"), day = optString("day"),
     )
     private fun JSONArray?.toAnimeList(): List<Anime> =

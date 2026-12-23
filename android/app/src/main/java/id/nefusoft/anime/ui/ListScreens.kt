@@ -51,38 +51,6 @@ fun OngoingScreen(open: (String) -> Unit) {
     }
 }
 
-@Composable
-fun ScheduleScreen(open: (String) -> Unit) {
-    var schedule by remember { mutableStateOf<Map<String, List<Anime>>?>(null) }
-    var day by remember { mutableStateOf(todayKey()) }
-    LaunchedEffect(Unit) { schedule = runCatching { Api.schedule() }.getOrDefault(emptyMap()) }
-    Column(Modifier.fillMaxSize()) {
-        Column(Modifier.padding(horizontal = 16.dp)) { SectionTitle("JADWAL TAYANG", "Rilis anime tiap hari") }
-        ScrollableTabRow(DAYS.drop(1).plus(DAYS[0]).indexOf(day), edgePadding = 12.dp, containerColor = Bg, contentColor = Gold) {
-            DAYS.drop(1).plus(DAYS[0]).forEach { d ->
-                Tab(day == d, { day = d }, text = { Text(d, fontSize = 11.sp, fontWeight = FontWeight.Black) })
-            }
-        }
-        val list = schedule?.get(day)
-        when {
-            schedule == null -> ListSkeleton()
-            list.isNullOrEmpty() -> Empty("Belum ada jadwal")
-            else -> MotionColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                items(list) { a ->
-                    Row(Modifier.batchReveal("sch-${a.id}").fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(GlassFill).clickable { open(a.id) }.padding(10.dp)) {
-                        AsyncImage(a.poster, null, Modifier.width(72.dp).aspectRatio(2f / 3f).clip(RoundedCornerShape(8.dp)), contentScale = ContentScale.Crop)
-                        Column(Modifier.padding(start = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(a.title, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                            Text("Time  ${a.time.ifEmpty { "-" }}", color = Gold, fontWeight = FontWeight.Bold, fontSize = 11.sp)
-                            Text("Genre  ${a.genre.replace(",", ", ").ifEmpty { "-" }}", fontSize = 11.sp, color = Color70)
-                            Badge(a.status)
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
 private val Color70 = androidx.compose.ui.graphics.Color.White.copy(alpha = .7f)
 
 @Composable
